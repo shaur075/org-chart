@@ -283,7 +283,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const panelY = 0.2; // inches
             // Scale the panel size too
             const panelW = scaleIn(costs.hasRedundancy ? 4.5 : 3.0);
-            const panelH = scaleIn(1.5);
+            const panelH = scaleIn(2.5); // Increased height for better spacing
             const fontSizeHeader = Math.max(8, Math.round(12 * scaleFactor));
             const fontSizeBody = Math.max(6, Math.round(10 * scaleFactor));
 
@@ -296,7 +296,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Header
             slide.addText(sanitizeText("Cost Analysis (Total Organization)"), {
-                x: panelX + scaleIn(0.1), y: panelY + scaleIn(0.1), w: panelW - scaleIn(0.2), h: scaleIn(0.2),
+                x: panelX + scaleIn(0.1), y: panelY + scaleIn(0.1), w: panelW - scaleIn(0.2), h: scaleIn(0.3),
                 fontSize: fontSizeHeader, color: '64748b', bold: false
             });
 
@@ -305,30 +305,32 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const colWidth = (panelW - scaleIn(0.2)) / (costs.hasRedundancy ? 2 : 1);
 
             // As-Is Column
-            let currentY = panelY + scaleIn(0.4);
+            let currentY = panelY + scaleIn(0.5); // Start lower
+            const lineSpacing = 0.35; // Increased spacing
+
             if (costs.hasRedundancy) {
-                slide.addText(sanitizeText("As-Is"), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, bold: true, underline: true });
-                currentY += scaleIn(0.2);
+                slide.addText(sanitizeText("As-Is"), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, bold: true, underline: true });
+                currentY += scaleIn(lineSpacing);
             }
 
-            slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.asIs.monthly)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, color: '1e293b' });
-            currentY += scaleIn(0.2);
-            slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.asIs.annual)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, color: '16a34a', bold: true }); // Green
-            currentY += scaleIn(0.2);
-            slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.asIs.fullyLoaded)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, color: '2563eb', bold: true }); // Blue
+            slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.asIs.monthly)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '1e293b' });
+            currentY += scaleIn(lineSpacing);
+            slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.asIs.annual)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '16a34a', bold: true }); // Green
+            currentY += scaleIn(lineSpacing);
+            slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.asIs.fullyLoaded)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '2563eb', bold: true }); // Blue
 
             // Optimized Column
             if (costs.hasRedundancy) {
                 const col2X = col1X + colWidth;
-                currentY = panelY + scaleIn(0.4);
-                slide.addText(sanitizeText("Excl. Redundant"), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, bold: true, underline: true, color: '16a34a' });
-                currentY += scaleIn(0.2);
+                currentY = panelY + scaleIn(0.5); // Reset Y for second column
+                slide.addText(sanitizeText("Excl. Redundant"), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, bold: true, underline: true, color: '16a34a' });
+                currentY += scaleIn(lineSpacing);
 
-                slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.optimized.monthly)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, color: '1e293b' });
-                currentY += scaleIn(0.2);
-                slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.optimized.annual)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, color: '16a34a', bold: true });
-                currentY += scaleIn(0.2);
-                slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.optimized.fullyLoaded)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.2), fontSize: fontSizeBody, color: '2563eb', bold: true });
+                slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.optimized.monthly)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '1e293b' });
+                currentY += scaleIn(lineSpacing);
+                slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.optimized.annual)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '16a34a', bold: true });
+                currentY += scaleIn(lineSpacing);
+                slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.optimized.fullyLoaded)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '2563eb', bold: true });
             }
         }
 
@@ -458,11 +460,12 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             });
 
             // Text Positioning Constants (Relative to Node Top)
+            // Increased spacing to avoid jumbling
             const nameY = pxToIn(35);
-            const desigY = pxToIn(60);
-            const bandY = pxToIn(80);
-            const salaryLineY = pxToIn(110);
-            const salaryY = pxToIn(115);
+            const desigY = pxToIn(70); // 60 -> 70
+            const bandY = pxToIn(100); // 80 -> 100
+            const salaryLineY = pxToIn(130); // 110 -> 130
+            const salaryY = pxToIn(135); // 115 -> 135
 
             // Name
             const nameFontSize = Math.max(10, Math.round(16 * scaleFactor)); // Slightly smaller for better fit
