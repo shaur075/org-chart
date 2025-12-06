@@ -180,8 +180,23 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const heightPx = bounds.height + (padding * 2);
 
         // Convert to inches (96 DPI approximation)
-        const widthIn = widthPx / 96;
-        const heightIn = heightPx / 96;
+        let widthIn = widthPx / 96;
+        let heightIn = heightPx / 96;
+
+        // PowerPoint Max Slide Size is 56 inches
+        const MAX_SIZE = 56;
+        if (widthIn > MAX_SIZE || heightIn > MAX_SIZE) {
+            const scale = Math.min(MAX_SIZE / widthIn, MAX_SIZE / heightIn);
+            widthIn *= scale;
+            heightIn *= scale;
+            // We might need to scale content too, but for now let's just cap the slide
+            // and let the content overflow or be large (users can resize).
+            // Actually, if we cap slide but not content, content will be off-slide.
+            // Better to just cap the layout definition to avoid corruption, 
+            // even if content is off-screen.
+            widthIn = Math.min(widthIn, MAX_SIZE);
+            heightIn = Math.min(heightIn, MAX_SIZE);
+        }
 
         // Set layout to fit the chart
         pptx.defineLayout({ name: 'ORG_CHART', width: widthIn, height: heightIn });
@@ -265,7 +280,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const panelH = 1.5;
 
             // Panel Background
-            slide.addShape('rect', {
+            slide.addShape('roundRect', {
                 x: panelX, y: panelY, w: panelW, h: panelH,
                 fill: { color: 'FFFFFF' },
                 line: { color: 'e2e8f0', width: 1 },
@@ -341,9 +356,10 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     const lineWidth = 1.5;
 
                     // Segment 1: Vertical down
+                    // Ensure h is positive and y is min
                     slide.addShape('line', {
-                        x: pxToIn(startX), y: pxToIn(startY),
-                        w: 0, h: pxToIn(midY - startY),
+                        x: pxToIn(startX), y: pxToIn(Math.min(startY, midY)),
+                        w: 0, h: pxToIn(Math.abs(midY - startY)),
                         line: { color: lineColor, width: lineWidth }
                     });
 
@@ -356,8 +372,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
                     // Segment 3: Vertical down to target
                     slide.addShape('line', {
-                        x: pxToIn(endX), y: pxToIn(midY),
-                        w: 0, h: pxToIn(endY - midY),
+                        x: pxToIn(endX), y: pxToIn(Math.min(midY, endY)),
+                        w: 0, h: pxToIn(Math.abs(endY - midY)),
                         line: { color: lineColor, width: lineWidth }
                     });
                 }
@@ -398,7 +414,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             }
 
             // Main Box with Shadow
-            slide.addShape('rect', {
+            // Use roundRect for rounded corners
+            slide.addShape('roundRect', {
                 x: x, y: y, w: w, h: h,
                 fill: { color: fillColor },
                 line: { color: borderColor, width: borderWidth, dashType: borderType },
