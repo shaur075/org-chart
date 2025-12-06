@@ -277,61 +277,67 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             hasRedundancy
         };
 
-        // --- Draw Cost Panel (Top Left) ---
+        // --- Draw Cost Panel (Top Left) using Table ---
         if (showCostPanel) {
-            const panelX = 0.2; // inches (fixed margin)
-            const panelY = 0.2; // inches
-            // Scale the panel size too
-            const panelW = scaleIn(costs.hasRedundancy ? 4.5 : 3.0);
-            const panelH = scaleIn(2.5); // Increased height for better spacing
-            const fontSizeHeader = Math.max(8, Math.round(12 * scaleFactor));
-            const fontSizeBody = Math.max(6, Math.round(10 * scaleFactor));
+            const panelX = 0.2;
+            const panelY = 0.2;
+            const panelW = costs.hasRedundancy ? 5.5 : 3.5; // Slightly wider for table
 
-            // Panel Background
-            slide.addShape('rect', {
-                x: panelX, y: panelY, w: panelW, h: panelH,
-                fill: { color: 'FFFFFF' },
-                line: { color: 'e2e8f0', width: 1 }
-            });
+            // Define Table Rows
+            const rows = [];
 
-            // Header
-            slide.addText(sanitizeText("Cost Analysis (Total Organization)"), {
-                x: panelX + scaleIn(0.1), y: panelY + scaleIn(0.1), w: panelW - scaleIn(0.2), h: scaleIn(0.3),
-                fontSize: fontSizeHeader, color: '64748b', bold: false
-            });
+            // Header Row
+            rows.push([
+                { text: "Cost Analysis", options: { colspan: costs.hasRedundancy ? 2 : 1, bold: true, align: 'center', fill: 'f1f5f9', color: '334155' } },
+                ...(costs.hasRedundancy ? [{ text: "", options: { fill: 'f1f5f9' } }] : []) // Dummy for colspan if needed by library quirks, but usually colspan handles it. 
+                // Actually pptxgenjs handles colspan by skipping cells.
+            ]);
 
-            // Columns
-            const col1X = panelX + scaleIn(0.1);
-            const colWidth = (panelW - scaleIn(0.2)) / (costs.hasRedundancy ? 2 : 1);
-
-            // As-Is Column
-            let currentY = panelY + scaleIn(0.5); // Start lower
-            const lineSpacing = 0.35; // Increased spacing
-
+            // Sub-headers
             if (costs.hasRedundancy) {
-                slide.addText(sanitizeText("As-Is"), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, bold: true, underline: true });
-                currentY += scaleIn(lineSpacing);
+                rows.push([
+                    { text: "As-Is", options: { bold: true, align: 'center', fill: 'ffffff', color: '334155', underline: true } },
+                    { text: "Excl. Redundant", options: { bold: true, align: 'center', fill: 'ffffff', color: '16a34a', underline: true } }
+                ]);
             }
 
-            slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.asIs.monthly)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '1e293b' });
-            currentY += scaleIn(lineSpacing);
-            slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.asIs.annual)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '16a34a', bold: true }); // Green
-            currentY += scaleIn(lineSpacing);
-            slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.asIs.fullyLoaded)}`), { x: col1X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '2563eb', bold: true }); // Blue
-
-            // Optimized Column
+            // Monthly Row
+            const monthlyRow = [
+                { text: `Monthly: ${formatCurrency(costs.asIs.monthly)}`, options: { align: 'left', fill: 'ffffff', color: '1e293b' } }
+            ];
             if (costs.hasRedundancy) {
-                const col2X = col1X + colWidth;
-                currentY = panelY + scaleIn(0.5); // Reset Y for second column
-                slide.addText(sanitizeText("Excl. Redundant"), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, bold: true, underline: true, color: '16a34a' });
-                currentY += scaleIn(lineSpacing);
-
-                slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.optimized.monthly)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '1e293b' });
-                currentY += scaleIn(lineSpacing);
-                slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.optimized.annual)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '16a34a', bold: true });
-                currentY += scaleIn(lineSpacing);
-                slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.optimized.fullyLoaded)}`), { x: col2X, y: currentY, w: colWidth, h: scaleIn(0.3), fontSize: fontSizeBody, color: '2563eb', bold: true });
+                monthlyRow.push({ text: `Monthly: ${formatCurrency(costs.optimized.monthly)}`, options: { align: 'left', fill: 'ffffff', color: '1e293b' } });
             }
+            rows.push(monthlyRow);
+
+            // Annual Row
+            const annualRow = [
+                { text: `Annual: ${formatCurrency(costs.asIs.annual)}`, options: { align: 'left', fill: 'ffffff', color: '16a34a', bold: true } }
+            ];
+            if (costs.hasRedundancy) {
+                annualRow.push({ text: `Annual: ${formatCurrency(costs.optimized.annual)}`, options: { align: 'left', fill: 'ffffff', color: '16a34a', bold: true } });
+            }
+            rows.push(annualRow);
+
+            // Fully Loaded Row
+            const loadedRow = [
+                { text: `Fully Loaded: ${formatCurrency(costs.asIs.fullyLoaded)}`, options: { align: 'left', fill: 'ffffff', color: '2563eb', bold: true } }
+            ];
+            if (costs.hasRedundancy) {
+                loadedRow.push({ text: `Fully Loaded: ${formatCurrency(costs.optimized.fullyLoaded)}`, options: { align: 'left', fill: 'ffffff', color: '2563eb', bold: true } });
+            }
+            rows.push(loadedRow);
+
+            // Add Table
+            slide.addTable(rows, {
+                x: panelX,
+                y: panelY,
+                w: scaleIn(panelW),
+                colW: costs.hasRedundancy ? [scaleIn(2.25), scaleIn(2.25)] : [scaleIn(3.5)],
+                fontSize: Math.max(8, Math.round(10 * scaleFactor)),
+                border: { pt: 1, color: 'e2e8f0' },
+                autoPage: false
+            });
         }
 
         // 1. Draw Edges (Connectors) first so they are behind nodes
@@ -344,7 +350,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     const sX = sourceNode.position.x + offsetX;
                     const sY = sourceNode.position.y + offsetY;
                     const sW = sourceNode.width || 280;
-                    const sH = sourceNode.height || 160;
+                    const sH = sourceNode.height || 180; // Increased Height for connectors too
 
                     const tX = targetNode.position.x + offsetX;
                     const tY = targetNode.position.y + offsetY;
@@ -396,7 +402,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const x = pxToIn(node.position.x + offsetX);
             const y = pxToIn(node.position.y + offsetY);
             const w = Math.max(0.01, pxToIn(node.width || 280));
-            const h = Math.max(0.01, pxToIn(node.height || 160));
+            // Increase default height to accommodate spacing
+            const h = Math.max(0.01, pxToIn(node.height || 180));
 
             // Determine styling based on data
             const isVacant = !node.data.name || node.data.name.toLowerCase() === 'vacant';
@@ -462,30 +469,31 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             // Text Positioning Constants (Relative to Node Top)
             // Increased spacing to avoid jumbling
             const nameY = pxToIn(35);
-            const desigY = pxToIn(70); // 60 -> 70
-            const bandY = pxToIn(100); // 80 -> 100
-            const salaryLineY = pxToIn(130); // 110 -> 130
-            const salaryY = pxToIn(135); // 115 -> 135
+            const desigY = pxToIn(65); // 70 -> 65 (give more room for wrapping)
+            const bandY = pxToIn(105); // 100 -> 105 (Push down further)
+            const salaryLineY = pxToIn(135); // 130 -> 135
+            const salaryY = pxToIn(140); // 135 -> 140
 
             // Name
-            const nameFontSize = Math.max(10, Math.round(16 * scaleFactor)); // Slightly smaller for better fit
+            const nameFontSize = Math.max(10, Math.round(16 * scaleFactor));
             slide.addText(sanitizeText(node.data.name) || 'Vacant', {
                 x: x, y: y + nameY, w: w, h: scaleIn(0.25),
                 fontSize: nameFontSize,
                 bold: true,
                 align: 'center',
-                valign: 'top', // Align top to avoid pushing other text
+                valign: 'top',
                 color: '1e293b'
             });
 
-            // Designation
+            // Designation - Enable wrapping
             const desigFontSize = Math.max(8, Math.round(12 * scaleFactor));
             slide.addText(sanitizeText(node.data.designation) || '', {
-                x: x, y: y + desigY, w: w, h: scaleIn(0.2),
+                x: x, y: y + desigY, w: w, h: scaleIn(0.4), // Increased height for wrapping
                 fontSize: desigFontSize,
                 color: '64748b',
                 align: 'center',
-                valign: 'top'
+                valign: 'top',
+                wrap: true // Allow wrapping
             });
 
             // Band (if exists)
