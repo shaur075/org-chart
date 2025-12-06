@@ -191,7 +191,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             heightIn *= scale;
             // We might need to scale content too, but for now let's just cap the slide
             // and let the content overflow or be large (users can resize).
-            // Actually, if we cap slide but not content, content will be off-slide.
+            // Actually, if we cap slide but not content, content will be off-screen.
             // Better to just cap the layout definition to avoid corruption, 
             // even if content is off-screen.
             widthIn = Math.min(widthIn, MAX_SIZE);
@@ -355,25 +355,25 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     const lineColor = '94a3b8'; // Slate-400
                     const lineWidth = 1.5;
 
+                    // Ensure dimensions are never 0 to avoid PPTX issues
                     // Segment 1: Vertical down
-                    // Ensure h is positive and y is min
                     slide.addShape('line', {
                         x: pxToIn(startX), y: pxToIn(Math.min(startY, midY)),
-                        w: 0, h: pxToIn(Math.abs(midY - startY)),
+                        w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(midY - startY))),
                         line: { color: lineColor, width: lineWidth }
                     });
 
                     // Segment 2: Horizontal
                     slide.addShape('line', {
                         x: pxToIn(Math.min(startX, endX)), y: pxToIn(midY),
-                        w: pxToIn(Math.abs(endX - startX)), h: 0,
+                        w: Math.max(0.01, pxToIn(Math.abs(endX - startX))), h: 0.01,
                         line: { color: lineColor, width: lineWidth }
                     });
 
                     // Segment 3: Vertical down to target
                     slide.addShape('line', {
                         x: pxToIn(endX), y: pxToIn(Math.min(midY, endY)),
-                        w: 0, h: pxToIn(Math.abs(endY - midY)),
+                        w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(endY - midY))),
                         line: { color: lineColor, width: lineWidth }
                     });
                 }
@@ -479,7 +479,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             if (node.data.showSalary && node.data.salary) {
                 // Separator line
                 slide.addShape('line', {
-                    x: x + pxToIn(20), y: y + pxToIn(120), w: w - pxToIn(40), h: 0,
+                    x: x + pxToIn(20), y: y + pxToIn(120), w: w - pxToIn(40), h: 0.01,
                     line: { color: 'e2e8f0', width: 1 } // var(--color-border)
                 });
 
