@@ -210,8 +210,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         heightIn = parseFloat(heightIn.toFixed(2));
 
         // Set layout to fit the chart
-        pptx.defineLayout({ name: 'ORG_CHART', width: widthIn, height: heightIn });
-        pptx.layout = 'ORG_CHART';
+        pptx.defineLayout({ name: 'CUSTOM', width: widthIn, height: heightIn });
+        pptx.layout = 'CUSTOM';
 
         const slide = pptx.addSlide();
 
@@ -393,8 +393,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         nodes.forEach(node => {
             const x = pxToIn(node.position.x + offsetX);
             const y = pxToIn(node.position.y + offsetY);
-            const w = pxToIn(node.width || 280);
-            const h = pxToIn(node.height || 160);
+            const w = Math.max(0.01, pxToIn(node.width || 280)); // Ensure w is not 0
+            const h = Math.max(0.01, pxToIn(node.height || 160)); // Ensure h is not 0
 
             // Determine styling based on data
             const isVacant = !node.data.name || node.data.name.toLowerCase() === 'vacant';
@@ -426,7 +426,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             slide.addShape('rect', {
                 x: x, y: y, w: w, h: h,
                 fill: { color: fillColor },
-                line: { color: borderColor, width: borderWidth, dashType: borderType }
+                line: { color: borderColor, width: borderWidth }
             });
 
             // Avatar Circle (Top Left)
@@ -437,7 +437,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const avatarY = y - pxToIn(25);
 
             slide.addShape('oval', {
-                x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn,
+                x: avatarX, y: avatarY, w: Math.max(0.01, avatarSizeIn), h: Math.max(0.01, avatarSizeIn), // Ensure w, h are not 0
                 fill: { color: avatarBg },
                 line: { color: 'FFFFFF', width: 2 }
             });
@@ -484,7 +484,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             if (node.data.showSalary && node.data.salary) {
                 // Separator line
                 slide.addShape('line', {
-                    x: x + pxToIn(20), y: y + pxToIn(120), w: w - pxToIn(40), h: 0.01,
+                    x: x + pxToIn(20), y: y + pxToIn(120), w: Math.max(0.01, w - pxToIn(40)), h: 0.01, // Ensure w is not 0
                     line: { color: 'e2e8f0', width: 1 } // var(--color-border)
                 });
 
@@ -501,7 +501,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             // ... (omitted for brevity, can add if needed)
         });
 
-        pptx.writeFile({ fileName: 'OrgChart_Editable.pptx' });
+        await pptx.writeFile({ fileName: 'OrgChart_Editable.pptx' });
     } catch (error) {
         console.error("Error exporting to PPTX:", error);
         alert("Failed to export PPTX. Error: " + error.message);
