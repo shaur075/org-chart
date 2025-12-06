@@ -423,7 +423,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             slide.addShape('rect', {
                 x: x, y: y, w: w, h: h,
                 fill: { color: fillColor },
-                line: { color: borderColor, width: borderWidth, dashType: borderType }
+                line: { color: borderColor, width: borderWidth, dashType: borderType },
+                rectRadius: 0.1 // Rounded corners for "streamlined" look (approx 10px)
             });
 
             // Avatar Circle (Top Left)
@@ -443,14 +444,16 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Initials inside Avatar
             const initials = isVacant ? '?' : getInitials(node.data.name);
-            const avatarFontSize = Math.max(8, Math.round(14 * scaleFactor));
+            // Reduce font slightly and remove margins to prevent wrapping ("one up and down")
+            const avatarFontSize = Math.max(8, Math.round(12 * scaleFactor));
             slide.addText(sanitizeText(initials), {
                 x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn,
                 fontSize: avatarFontSize,
                 bold: true,
                 align: 'center',
                 valign: 'middle',
-                color: isVacant ? '64748b' : avatarText
+                color: isVacant ? '64748b' : avatarText,
+                margin: 0 // CRITICAL: Prevent text wrapping
             });
 
             // Name
