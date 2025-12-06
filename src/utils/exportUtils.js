@@ -173,6 +173,13 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
         const pptx = new PptxGenJS();
 
+        // Helper to sanitize text (remove control characters)
+        const sanitizeText = (text) => {
+            if (!text) return '';
+            // Remove non-printable characters except newlines
+            return text.toString().replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '');
+        };
+
         // Calculate bounds to set slide size
         const bounds = calculateChartBounds(nodes);
         const padding = 50; // pixels
@@ -198,6 +205,10 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             heightIn = Math.min(heightIn, MAX_SIZE);
         }
 
+        // Round dimensions to avoid long floats
+        widthIn = parseFloat(widthIn.toFixed(2));
+        heightIn = parseFloat(heightIn.toFixed(2));
+
         // Set layout to fit the chart
         pptx.defineLayout({ name: 'ORG_CHART', width: widthIn, height: heightIn });
         pptx.layout = 'ORG_CHART';
@@ -209,7 +220,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const offsetY = padding - bounds.minY;
 
         // Helper to convert px to inches for positioning
-        const pxToIn = (px) => px / 96;
+        const pxToIn = (px) => parseFloat((px / 96).toFixed(2));
 
         // Helper to get initials
         const getInitials = (fullName) => {
@@ -279,17 +290,15 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const panelW = costs.hasRedundancy ? 4.5 : 3.0; // Wider if redundancy column needed
             const panelH = 1.5;
 
-            // Panel Background
-            slide.addShape('roundRect', {
+            // Panel Background - Simplified to standard rect, no shadow
+            slide.addShape('rect', {
                 x: panelX, y: panelY, w: panelW, h: panelH,
                 fill: { color: 'FFFFFF' },
-                line: { color: 'e2e8f0', width: 1 },
-                rectRadius: 0.1,
-                shadow: { type: 'outer', color: '000000', opacity: 0.1, blur: 5, offset: 2 }
+                line: { color: 'e2e8f0', width: 1 }
             });
 
             // Header
-            slide.addText("Cost Analysis (Total Organization)", {
+            slide.addText(sanitizeText("Cost Analysis (Total Organization)"), {
                 x: panelX + 0.1, y: panelY + 0.1, w: panelW - 0.2, h: 0.2,
                 fontSize: 12, color: '64748b', bold: false
             });
@@ -301,28 +310,28 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             // As-Is Column
             let currentY = panelY + 0.4;
             if (costs.hasRedundancy) {
-                slide.addText("As-Is", { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, bold: true, underline: true });
+                slide.addText(sanitizeText("As-Is"), { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, bold: true, underline: true });
                 currentY += 0.2;
             }
 
-            slide.addText(`Monthly: ${formatCurrency(costs.asIs.monthly)}`, { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '1e293b' });
+            slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.asIs.monthly)}`), { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '1e293b' });
             currentY += 0.2;
-            slide.addText(`Annual: ${formatCurrency(costs.asIs.annual)}`, { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '16a34a', bold: true }); // Green
+            slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.asIs.annual)}`), { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '16a34a', bold: true }); // Green
             currentY += 0.2;
-            slide.addText(`Fully Loaded: ${formatCurrency(costs.asIs.fullyLoaded)}`, { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '2563eb', bold: true }); // Blue
+            slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.asIs.fullyLoaded)}`), { x: col1X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '2563eb', bold: true }); // Blue
 
             // Optimized Column
             if (costs.hasRedundancy) {
                 const col2X = col1X + colWidth;
                 currentY = panelY + 0.4;
-                slide.addText("Excl. Redundant", { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, bold: true, underline: true, color: '16a34a' });
+                slide.addText(sanitizeText("Excl. Redundant"), { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, bold: true, underline: true, color: '16a34a' });
                 currentY += 0.2;
 
-                slide.addText(`Monthly: ${formatCurrency(costs.optimized.monthly)}`, { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '1e293b' });
+                slide.addText(sanitizeText(`Monthly: ${formatCurrency(costs.optimized.monthly)}`), { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '1e293b' });
                 currentY += 0.2;
-                slide.addText(`Annual: ${formatCurrency(costs.optimized.annual)}`, { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '16a34a', bold: true });
+                slide.addText(sanitizeText(`Annual: ${formatCurrency(costs.optimized.annual)}`), { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '16a34a', bold: true });
                 currentY += 0.2;
-                slide.addText(`Fully Loaded: ${formatCurrency(costs.optimized.fullyLoaded)}`, { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '2563eb', bold: true });
+                slide.addText(sanitizeText(`Fully Loaded: ${formatCurrency(costs.optimized.fullyLoaded)}`), { x: col2X, y: currentY, w: colWidth, h: 0.2, fontSize: 10, color: '2563eb', bold: true });
             }
         }
 
@@ -413,14 +422,11 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 borderWidth = 3; // 3px solid red
             }
 
-            // Main Box with Shadow
-            // Use roundRect for rounded corners
-            slide.addShape('roundRect', {
+            // Main Box - Simplified to standard rect, no shadow
+            slide.addShape('rect', {
                 x: x, y: y, w: w, h: h,
                 fill: { color: fillColor },
-                line: { color: borderColor, width: borderWidth, dashType: borderType },
-                rectRadius: 0.1, // Rounded corners
-                shadow: { type: 'outer', color: '000000', opacity: 0.1, blur: 5, offset: 2 }
+                line: { color: borderColor, width: borderWidth, dashType: borderType }
             });
 
             // Avatar Circle (Top Left)
@@ -433,13 +439,12 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             slide.addShape('oval', {
                 x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn,
                 fill: { color: avatarBg },
-                line: { color: 'FFFFFF', width: 2 }, // White border
-                shadow: { type: 'outer', color: '000000', opacity: 0.1, blur: 2, offset: 1 }
+                line: { color: 'FFFFFF', width: 2 }
             });
 
             // Initials inside Avatar
             const initials = isVacant ? '?' : getInitials(node.data.name);
-            slide.addText(initials, {
+            slide.addText(sanitizeText(initials), {
                 x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn,
                 fontSize: 14,
                 bold: true,
@@ -449,7 +454,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             });
 
             // Name
-            slide.addText(node.data.name || 'Vacant', {
+            slide.addText(sanitizeText(node.data.name) || 'Vacant', {
                 x: x, y: y + pxToIn(35), w: w, h: 0.3,
                 fontSize: 18, // Increased from 16
                 bold: true,
@@ -458,7 +463,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             });
 
             // Designation
-            slide.addText(node.data.designation || '', {
+            slide.addText(sanitizeText(node.data.designation) || '', {
                 x: x, y: y + pxToIn(65), w: w, h: 0.25,
                 fontSize: 14, // Increased from 12
                 color: '64748b', // Slate-500 (Muted)
@@ -467,7 +472,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Band (if exists)
             if (node.data.band) {
-                slide.addText(`Band: ${node.data.band}`, {
+                slide.addText(`Band: ${sanitizeText(node.data.band)}`, {
                     x: x, y: y + pxToIn(90), w: w, h: 0.2,
                     fontSize: 12, // Increased from 11
                     color: '64748b', // Slate-500
@@ -483,7 +488,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     line: { color: 'e2e8f0', width: 1 } // var(--color-border)
                 });
 
-                slide.addText(node.data.salary, {
+                slide.addText(sanitizeText(node.data.salary), {
                     x: x, y: y + pxToIn(125), w: w, h: 0.2,
                     fontSize: 14, // Increased from 12
                     color: '2563eb', // var(--color-primary)
