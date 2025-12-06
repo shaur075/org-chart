@@ -288,9 +288,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Header Row
             rows.push([
-                { text: "Cost Analysis", options: { colspan: costs.hasRedundancy ? 2 : 1, bold: true, align: 'center', fill: 'f1f5f9', color: '334155' } },
-                ...(costs.hasRedundancy ? [{ text: "", options: { fill: 'f1f5f9' } }] : []) // Dummy for colspan if needed by library quirks, but usually colspan handles it. 
-                // Actually pptxgenjs handles colspan by skipping cells.
+                { text: "Cost Analysis", options: { colspan: costs.hasRedundancy ? 2 : 1, bold: true, align: 'center', fill: 'f1f5f9', color: '334155' } }
             ]);
 
             // Sub-headers
@@ -350,7 +348,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     const sX = sourceNode.position.x + offsetX;
                     const sY = sourceNode.position.y + offsetY;
                     const sW = sourceNode.width || 280;
-                    const sH = sourceNode.height || 180; // Increased Height for connectors too
+                    const sH = sourceNode.height || 200; // Increased Height for connectors too
 
                     const tX = targetNode.position.x + offsetX;
                     const tY = targetNode.position.y + offsetY;
@@ -403,7 +401,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const y = pxToIn(node.position.y + offsetY);
             const w = Math.max(0.01, pxToIn(node.width || 280));
             // Increase default height to accommodate spacing
-            const h = Math.max(0.01, pxToIn(node.height || 180));
+            const h = Math.max(0.01, pxToIn(node.height || 200));
 
             // Determine styling based on data
             const isVacant = !node.data.name || node.data.name.toLowerCase() === 'vacant';
@@ -471,8 +469,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const nameY = pxToIn(35);
             const desigY = pxToIn(65); // 70 -> 65 (give more room for wrapping)
             const bandY = pxToIn(105); // 100 -> 105 (Push down further)
-            const salaryLineY = pxToIn(135); // 130 -> 135
-            const salaryY = pxToIn(140); // 135 -> 140
+            const salaryLineY = pxToIn(150); // 135 -> 150
+            const salaryY = pxToIn(155); // 140 -> 155
 
             // Name
             const nameFontSize = Math.max(10, Math.round(16 * scaleFactor));
@@ -504,7 +502,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     fontSize: bandFontSize,
                     color: '64748b',
                     align: 'center',
-                    valign: 'top'
+                    valign: 'top',
+                    wrap: true // Allow wrapping
                 });
             }
 
