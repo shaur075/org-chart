@@ -510,6 +510,18 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
     }
 };
 
+export const exportTestPPTX = async () => {
+    try {
+        const pptx = new PptxGenJS();
+        const slide = pptx.addSlide();
+        slide.addText("Hello World - Test Export", { x: 1, y: 1, w: 8, h: 1, fontSize: 24, color: '363636' });
+        await pptx.writeFile({ fileName: 'Test_Export.pptx' });
+    } catch (error) {
+        console.error("Error exporting Test PPTX:", error);
+        alert("Failed to export Test PPTX. Error: " + error.message);
+    }
+};
+
 export const exportToDOCX = async (elementId, nodes) => {
     try {
         const element = document.getElementById(elementId);
