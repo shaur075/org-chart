@@ -349,37 +349,40 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     const tW = targetNode.width || 280;
 
                     // Calculate start and end points (Bottom Center -> Top Center)
+                    // Use precise center points
                     const startX = sX + (sW / 2);
                     const startY = sY + sH;
                     const endX = tX + (tW / 2);
                     const endY = tY;
 
-                    // Simple Elbow Logic
+                    // Simple Elbow Logic: Vertical -> Horizontal -> Vertical
                     const midY = startY + (endY - startY) / 2;
 
                     // Draw the line using separate line shapes for editability
                     const lineColor = '94a3b8'; // Slate-400
-                    const lineWidth = 1.5 * scaleFactor; // Scale line width too
+                    const lineWidth = 1.5 * scaleFactor;
 
-                    // Ensure dimensions are never 0 to avoid PPTX issues
-                    // Segment 1: Vertical down
+                    // Helper to ensure straight lines by rounding to 2 decimal places
+                    const p = (val) => parseFloat(pxToIn(val).toFixed(2));
+
+                    // Segment 1: Vertical down from Source
                     slide.addShape('line', {
-                        x: pxToIn(startX), y: pxToIn(Math.min(startY, midY)),
-                        w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(midY - startY))),
+                        x: p(startX), y: p(startY),
+                        w: 0, h: p(midY - startY), // Width 0 for vertical line
                         line: { color: lineColor, width: lineWidth }
                     });
 
-                    // Segment 2: Horizontal
+                    // Segment 2: Horizontal across
                     slide.addShape('line', {
-                        x: pxToIn(Math.min(startX, endX)), y: pxToIn(midY),
-                        w: Math.max(0.01, pxToIn(Math.abs(endX - startX))), h: 0.01,
+                        x: p(Math.min(startX, endX)), y: p(midY),
+                        w: p(Math.abs(endX - startX)), h: 0, // Height 0 for horizontal line
                         line: { color: lineColor, width: lineWidth }
                     });
 
-                    // Segment 3: Vertical down to target
+                    // Segment 3: Vertical down to Target
                     slide.addShape('line', {
-                        x: pxToIn(endX), y: pxToIn(Math.min(midY, endY)),
-                        w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(endY - midY))),
+                        x: p(endX), y: p(midY),
+                        w: 0, h: p(endY - midY), // Width 0 for vertical line
                         line: { color: lineColor, width: lineWidth }
                     });
                 }
@@ -424,27 +427,25 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 x: x, y: y, w: w, h: h,
                 fill: { color: fillColor },
                 line: { color: borderColor, width: borderWidth, dashType: borderType },
-                rectRadius: 0.1 // Rounded corners for "streamlined" look (approx 10px)
+                rectRadius: 0.1 // Rounded corners
             });
 
             // Avatar Circle (Top Left)
-            // Position: -25px top, 15px left relative to node
             const avatarSizePx = 50;
             const avatarSizeIn = pxToIn(avatarSizePx);
             const avatarX = x + pxToIn(15);
             const avatarY = y - pxToIn(25);
 
-            // Use rounded rect instead of oval to avoid Windows repair issues
+            // Use rounded rect instead of oval
             slide.addShape('rect', {
                 x: avatarX, y: avatarY, w: Math.max(0.01, avatarSizeIn), h: Math.max(0.01, avatarSizeIn),
                 fill: { color: avatarBg },
                 line: { color: 'FFFFFF', width: 2 * scaleFactor },
-                rectRadius: 1 // Fully rounded to look like a circle
+                rectRadius: 1 // Fully rounded
             });
 
             // Initials inside Avatar
             const initials = isVacant ? '?' : getInitials(node.data.name);
-            // Reduce font slightly and remove margins to prevent wrapping ("one up and down")
             const avatarFontSize = Math.max(8, Math.round(12 * scaleFactor));
             slide.addText(sanitizeText(initials), {
                 x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn,
@@ -453,36 +454,46 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 align: 'center',
                 valign: 'middle',
                 color: isVacant ? '64748b' : avatarText,
-                margin: 0 // CRITICAL: Prevent text wrapping
+                margin: 0
             });
 
+            // Text Positioning Constants (Relative to Node Top)
+            const nameY = pxToIn(35);
+            const desigY = pxToIn(60);
+            const bandY = pxToIn(80);
+            const salaryLineY = pxToIn(110);
+            const salaryY = pxToIn(115);
+
             // Name
-            const nameFontSize = Math.max(10, Math.round(18 * scaleFactor));
+            const nameFontSize = Math.max(10, Math.round(16 * scaleFactor)); // Slightly smaller for better fit
             slide.addText(sanitizeText(node.data.name) || 'Vacant', {
-                x: x, y: y + pxToIn(35), w: w, h: scaleIn(0.3),
+                x: x, y: y + nameY, w: w, h: scaleIn(0.25),
                 fontSize: nameFontSize,
                 bold: true,
                 align: 'center',
+                valign: 'top', // Align top to avoid pushing other text
                 color: '1e293b'
             });
 
             // Designation
-            const desigFontSize = Math.max(8, Math.round(14 * scaleFactor));
+            const desigFontSize = Math.max(8, Math.round(12 * scaleFactor));
             slide.addText(sanitizeText(node.data.designation) || '', {
-                x: x, y: y + pxToIn(65), w: w, h: scaleIn(0.25),
+                x: x, y: y + desigY, w: w, h: scaleIn(0.2),
                 fontSize: desigFontSize,
                 color: '64748b',
-                align: 'center'
+                align: 'center',
+                valign: 'top'
             });
 
             // Band (if exists)
             if (node.data.band) {
-                const bandFontSize = Math.max(8, Math.round(12 * scaleFactor));
+                const bandFontSize = Math.max(8, Math.round(11 * scaleFactor));
                 slide.addText(`Band: ${sanitizeText(node.data.band)}`, {
-                    x: x, y: y + pxToIn(90), w: w, h: scaleIn(0.2),
+                    x: x, y: y + bandY, w: w, h: scaleIn(0.2),
                     fontSize: bandFontSize,
                     color: '64748b',
-                    align: 'center'
+                    align: 'center',
+                    valign: 'top'
                 });
             }
 
@@ -490,17 +501,18 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             if (node.data.showSalary && node.data.salary) {
                 // Separator line
                 slide.addShape('line', {
-                    x: x + pxToIn(20), y: y + pxToIn(120), w: Math.max(0.01, w - pxToIn(40)), h: 0.01,
+                    x: x + pxToIn(20), y: y + salaryLineY, w: Math.max(0.01, w - pxToIn(40)), h: 0,
                     line: { color: 'e2e8f0', width: 1 }
                 });
 
-                const salaryFontSize = Math.max(8, Math.round(14 * scaleFactor));
+                const salaryFontSize = Math.max(8, Math.round(12 * scaleFactor));
                 slide.addText(sanitizeText(node.data.salary), {
-                    x: x, y: y + pxToIn(125), w: w, h: scaleIn(0.2),
+                    x: x, y: y + salaryY, w: w, h: scaleIn(0.2),
                     fontSize: salaryFontSize,
                     color: '2563eb',
                     bold: true,
-                    align: 'center'
+                    align: 'center',
+                    valign: 'top'
                 });
             }
 
