@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download, FileText, Monitor, Image, FileType, Bug, Box, Type } from 'lucide-react';
-import { exportToPDF, exportToPNG, exportToPPTX, exportToDOCX, exportTestPPTX, exportDebugBasic, exportDebugText } from '../utils/exportUtils';
+import { exportToPDF, exportToPNG, exportToPPTX, exportToDOCX, exportTestPPTX, exportDebugBasic, exportDebugText, exportDebugNoCost } from '../utils/exportUtils';
 
 const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
     return (
@@ -59,6 +59,13 @@ const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
                         >
                             <Type className="w-3 h-3" />
                             Text
+                        </button>
+                        <button
+                            onClick={() => exportDebugNoCost(elementId, nodes, edges)}
+                            className="col-span-3 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
+                        >
+                            <Monitor className="w-3 h-3" />
+                            Full (No Cost Panel)
                         </button>
                     </div>
                 </div>
