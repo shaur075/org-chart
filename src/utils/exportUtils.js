@@ -781,6 +781,141 @@ export const exportDebugNoCost = async (elementId, nodes, edges) => {
     }
 };
 
+// DEBUG 4: Full Export WITHOUT Avatars (Ovals)
+export const exportDebugNoAvatars = async (elementId, nodes, edges, loadedCostPercentage = 125) => {
+    try {
+        // ... Copy of exportToPPTX but skipping 'oval' shapes ...
+        // For efficiency, I'll just copy the necessary parts and skip the oval call.
+        const pptx = new PptxGenJS();
+        const bounds = calculateChartBounds(nodes);
+        const padding = 50;
+        const widthPx = bounds.width + (padding * 2);
+        const heightPx = bounds.height + (padding * 2);
+        let chartWidthIn = widthPx / 96;
+        let chartHeightIn = heightPx / 96;
+        const SLIDE_WIDTH = 10;
+        const SLIDE_HEIGHT = 5.625;
+        const scaleX = SLIDE_WIDTH / chartWidthIn;
+        const scaleY = SLIDE_HEIGHT / chartHeightIn;
+        const scaleFactor = Math.min(scaleX, scaleY, 1);
+        const slide = pptx.addSlide();
+        const offsetX = padding - bounds.minX;
+        const offsetY = padding - bounds.minY;
+        const pxToIn = (px) => parseFloat(((px / 96) * scaleFactor).toFixed(2));
+        const scaleIn = (val) => parseFloat((val * scaleFactor).toFixed(2));
+        const sanitizeText = (text) => text ? text.toString().replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '') : '';
+        const getInitials = (fullName) => {
+            if (!fullName) return '?';
+            const parts = fullName.split(' ').filter(p => p.length > 0);
+            if (parts.length === 0) return '?';
+            if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+            return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+        };
+
+        // Cost Panel (if loadedCostPercentage is provided and > 0)
+        if (loadedCostPercentage > 0) {
+            const costPanelHeight = scaleIn(0.5);
+            const costPanelY = pxToIn(offsetY - 50); // Position above the chart
+            const costPanelX = pxToIn(offsetX);
+            const costPanelWidth = pxToIn(bounds.width);
+
+            slide.addShape('rect', {
+                x: costPanelX, y: costPanelY, w: costPanelWidth, h: costPanelHeight,
+                fill: { color: 'e0f2f7' }, // Light blue background
+                line: { color: 'a7d9ed', width: 1 }
+            });
+
+            const costFontSize = Math.max(8, Math.round(14 * scaleFactor));
+            slide.addText(`Total Annual Cost: $${loadedCostPercentage.toLocaleString()}`, {
+                x: costPanelX, y: costPanelY + scaleIn(0.1), w: costPanelWidth, h: costPanelHeight - scaleIn(0.2),
+                fontSize: costFontSize,
+                color: '007bff', // Blue text
+                align: 'center',
+                valign: 'middle',
+                bold: true
+            });
+        }
+
+        // Draw Edges
+        if (edges) {
+            edges.forEach(edge => {
+                const sourceNode = nodes.find(n => n.id === edge.source);
+                const targetNode = nodes.find(n => n.id === edge.target);
+                if (sourceNode && targetNode) {
+                    const sX = sourceNode.position.x + offsetX;
+                    const sY = sourceNode.position.y + offsetY;
+                    const sW = sourceNode.width || 280;
+                    const sH = sourceNode.height || 160;
+                    const tX = targetNode.position.x + offsetX;
+                    const tY = targetNode.position.y + offsetY;
+                    const tW = targetNode.width || 280;
+                    const startX = sX + (sW / 2);
+                    const startY = sY + sH;
+                    const endX = tX + (tW / 2);
+                    const endY = tY;
+                    const midY = startY + (endY - startY) / 2;
+                    const lineWidth = 1.5 * scaleFactor;
+
+                    slide.addShape('line', { x: pxToIn(startX), y: pxToIn(Math.min(startY, midY)), w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(midY - startY))), line: { color: '94a3b8', width: lineWidth } });
+                    slide.addShape('line', { x: pxToIn(Math.min(startX, endX)), y: pxToIn(midY), w: Math.max(0.01, pxToIn(Math.abs(endX - startX))), h: 0.01, line: { color: '94a3b8', width: lineWidth } });
+                    slide.addShape('line', { x: pxToIn(endX), y: pxToIn(Math.min(midY, endY)), w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(endY - midY))), line: { color: '94a3b8', width: lineWidth } });
+                }
+            });
+        }
+
+        // Draw Nodes
+        nodes.forEach(node => {
+            const x = pxToIn(node.position.x + offsetX);
+            const y = pxToIn(node.position.y + offsetY);
+            const w = Math.max(0.01, pxToIn(node.width || 280));
+            const h = Math.max(0.01, pxToIn(node.height || 160));
+            const isVacant = !node.data.name || node.data.name.toLowerCase() === 'vacant';
+            const isRedundant = node.data.redundant && (node.data.redundant.toString().toUpperCase() === 'Y');
+            let fillColor = isVacant ? 'f0f2f5' : 'FFFFFF';
+            let borderColor = isVacant ? '666666' : (isRedundant ? 'FF0000' : '333333');
+            let borderType = isVacant ? 'dash' : 'solid';
+            let borderWidth = (isRedundant ? 3 : 2) * scaleFactor;
+            let avatarBg = isVacant ? 'e2e8f0' : '2563eb';
+            let avatarText = 'FFFFFF';
+
+            slide.addShape('rect', { x: x, y: y, w: w, h: h, fill: { color: fillColor }, line: { color: borderColor, width: borderWidth, dashType: borderType } });
+
+            const avatarSizePx = 50;
+            const avatarSizeIn = pxToIn(avatarSizePx);
+            const avatarX = x + pxToIn(15);
+            const avatarY = y - pxToIn(25);
+
+            // SKIP OVAL SHAPE
+            // slide.addShape('oval', { x: avatarX, y: avatarY, w: Math.max(0.01, avatarSizeIn), h: Math.max(0.01, avatarSizeIn), fill: { color: avatarBg }, line: { color: 'FFFFFF', width: 2 * scaleFactor } });
+
+            const initials = isVacant ? '?' : getInitials(node.data.name);
+            const avatarFontSize = Math.max(8, Math.round(14 * scaleFactor));
+            slide.addText(sanitizeText(initials), { x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn, fontSize: avatarFontSize, bold: true, align: 'center', valign: 'middle', color: isVacant ? '64748b' : avatarText });
+
+            const nameFontSize = Math.max(10, Math.round(18 * scaleFactor));
+            slide.addText(sanitizeText(node.data.name) || 'Vacant', { x: x, y: y + pxToIn(35), w: w, h: scaleIn(0.3), fontSize: nameFontSize, bold: true, align: 'center', color: '1e293b' });
+
+            const desigFontSize = Math.max(8, Math.round(14 * scaleFactor));
+            slide.addText(sanitizeText(node.data.designation) || '', { x: x, y: y + pxToIn(65), w: w, h: scaleIn(0.25), fontSize: desigFontSize, color: '64748b', align: 'center' });
+
+            if (node.data.band) {
+                const bandFontSize = Math.max(8, Math.round(12 * scaleFactor));
+                slide.addText(`Band: ${sanitizeText(node.data.band)}`, { x: x, y: y + pxToIn(90), w: w, h: scaleIn(0.2), fontSize: bandFontSize, color: '64748b', align: 'center' });
+            }
+
+            if (node.data.showSalary && node.data.salary) {
+                slide.addShape('line', { x: x + pxToIn(20), y: y + pxToIn(120), w: Math.max(0.01, w - pxToIn(40)), h: 0.01, line: { color: 'e2e8f0', width: 1 } });
+                const salaryFontSize = Math.max(8, Math.round(14 * scaleFactor));
+                slide.addText(sanitizeText(node.data.salary), { x: x, y: y + pxToIn(125), w: w, h: scaleIn(0.2), fontSize: salaryFontSize, color: '2563eb', bold: true, align: 'center' });
+            }
+        });
+
+        await pptx.writeFile({ fileName: 'Debug_No_Avatars.pptx' });
+    } catch (error) {
+        alert("Debug No Avatars Failed: " + error.message);
+    }
+};
+
 export const exportToDOCX = async (elementId, nodes) => {
     try {
         const element = document.getElementById(elementId);

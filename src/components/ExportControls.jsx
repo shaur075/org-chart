@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download, FileText, Monitor, Image, FileType, Bug, Box, Type } from 'lucide-react';
-import { exportToPDF, exportToPNG, exportToPPTX, exportToDOCX, exportTestPPTX, exportDebugBasic, exportDebugText, exportDebugNoCost } from '../utils/exportUtils';
+import { exportToPDF, exportToPNG, exportToPPTX, exportToDOCX, exportTestPPTX, exportDebugBasic, exportDebugText, exportDebugNoCost, exportDebugNoAvatars } from '../utils/exportUtils';
 
 const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
     return (
@@ -62,10 +62,17 @@ const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
                         </button>
                         <button
                             onClick={() => exportDebugNoCost(elementId, nodes, edges)}
-                            className="col-span-3 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
+                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
                         >
                             <Monitor className="w-3 h-3" />
-                            Full (No Cost Panel)
+                            No Cost
+                        </button>
+                        <button
+                            onClick={() => exportDebugNoAvatars(elementId, nodes, edges, loadedCostPercentage)}
+                            className="col-span-3 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
+                        >
+                            <Bug className="w-3 h-3" />
+                            Full (No Avatars)
                         </button>
                     </div>
                 </div>
