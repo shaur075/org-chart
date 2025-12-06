@@ -1,6 +1,6 @@
 import React from 'react';
-import { Download, FileText, Monitor, Image, FileType, Bug } from 'lucide-react';
-import { exportToPDF, exportToPNG, exportToPPTX, exportToDOCX, exportTestPPTX } from '../utils/exportUtils';
+import { Download, FileText, Monitor, Image, FileType, Bug, Box, Type } from 'lucide-react';
+import { exportToPDF, exportToPNG, exportToPPTX, exportToDOCX, exportTestPPTX, exportDebugBasic, exportDebugText } from '../utils/exportUtils';
 
 const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
     return (
@@ -35,13 +35,33 @@ const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
                     <FileType className="w-4 h-4" />
                     DOCX
                 </button>
-                <button
-                    onClick={exportTestPPTX}
-                    className="col-span-2 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
-                >
-                    <Bug className="w-4 h-4" />
-                    Test PPTX (Debug)
-                </button>
+
+                <div className="col-span-2 border-t border-slate-200 my-2 pt-2">
+                    <p className="text-xs text-slate-500 mb-2 font-medium">Debug Tools</p>
+                    <div className="grid grid-cols-3 gap-2">
+                        <button
+                            onClick={exportTestPPTX}
+                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
+                        >
+                            <Bug className="w-3 h-3" />
+                            Test
+                        </button>
+                        <button
+                            onClick={() => exportDebugBasic(elementId, nodes, edges)}
+                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
+                        >
+                            <Box className="w-3 h-3" />
+                            Geom
+                        </button>
+                        <button
+                            onClick={() => exportDebugText(elementId, nodes)}
+                            className="flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors"
+                        >
+                            <Type className="w-3 h-3" />
+                            Text
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     );

@@ -522,6 +522,113 @@ export const exportTestPPTX = async () => {
     }
 };
 
+// DEBUG 1: Geometry Only (No Text, No Avatars)
+export const exportDebugBasic = async (elementId, nodes, edges) => {
+    try {
+        const pptx = new PptxGenJS();
+        const bounds = calculateChartBounds(nodes);
+        const padding = 50;
+        const widthPx = bounds.width + (padding * 2);
+        const heightPx = bounds.height + (padding * 2);
+        let chartWidthIn = widthPx / 96;
+        let chartHeightIn = heightPx / 96;
+        const SLIDE_WIDTH = 10;
+        const SLIDE_HEIGHT = 5.625;
+        const scaleX = SLIDE_WIDTH / chartWidthIn;
+        const scaleY = SLIDE_HEIGHT / chartHeightIn;
+        const scaleFactor = Math.min(scaleX, scaleY, 1);
+        const slide = pptx.addSlide();
+        const offsetX = padding - bounds.minX;
+        const offsetY = padding - bounds.minY;
+        const pxToIn = (px) => parseFloat(((px / 96) * scaleFactor).toFixed(2));
+
+        if (edges) {
+            edges.forEach(edge => {
+                const sourceNode = nodes.find(n => n.id === edge.source);
+                const targetNode = nodes.find(n => n.id === edge.target);
+                if (sourceNode && targetNode) {
+                    const sX = sourceNode.position.x + offsetX;
+                    const sY = sourceNode.position.y + offsetY;
+                    const sW = sourceNode.width || 280;
+                    const sH = sourceNode.height || 160;
+                    const tX = targetNode.position.x + offsetX;
+                    const tY = targetNode.position.y + offsetY;
+                    const tW = targetNode.width || 280;
+                    const startX = sX + (sW / 2);
+                    const startY = sY + sH;
+                    const endX = tX + (tW / 2);
+                    const endY = tY;
+                    const midY = startY + (endY - startY) / 2;
+                    const lineWidth = 1.5 * scaleFactor;
+
+                    slide.addShape('line', { x: pxToIn(startX), y: pxToIn(Math.min(startY, midY)), w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(midY - startY))), line: { color: '94a3b8', width: lineWidth } });
+                    slide.addShape('line', { x: pxToIn(Math.min(startX, endX)), y: pxToIn(midY), w: Math.max(0.01, pxToIn(Math.abs(endX - startX))), h: 0.01, line: { color: '94a3b8', width: lineWidth } });
+                    slide.addShape('line', { x: pxToIn(endX), y: pxToIn(Math.min(midY, endY)), w: 0.01, h: Math.max(0.01, pxToIn(Math.abs(endY - midY))), line: { color: '94a3b8', width: lineWidth } });
+                }
+            });
+        }
+
+        nodes.forEach(node => {
+            const x = pxToIn(node.position.x + offsetX);
+            const y = pxToIn(node.position.y + offsetY);
+            const w = Math.max(0.01, pxToIn(node.width || 280));
+            const h = Math.max(0.01, pxToIn(node.height || 160));
+            slide.addShape('rect', { x: x, y: y, w: w, h: h, fill: { color: 'f0f2f5' }, line: { color: '333333', width: 1 } });
+        });
+
+        await pptx.writeFile({ fileName: 'Debug_Basic_Geometry.pptx' });
+    } catch (error) {
+        alert("Debug Basic Failed: " + error.message);
+    }
+};
+
+// DEBUG 2: Text Only (No Lines, No Avatars)
+export const exportDebugText = async (elementId, nodes) => {
+    try {
+        const pptx = new PptxGenJS();
+        const bounds = calculateChartBounds(nodes);
+        const padding = 50;
+        const widthPx = bounds.width + (padding * 2);
+        const heightPx = bounds.height + (padding * 2);
+        let chartWidthIn = widthPx / 96;
+        let chartHeightIn = heightPx / 96;
+        const SLIDE_WIDTH = 10;
+        const SLIDE_HEIGHT = 5.625;
+        const scaleX = SLIDE_WIDTH / chartWidthIn;
+        const scaleY = SLIDE_HEIGHT / chartHeightIn;
+        const scaleFactor = Math.min(scaleX, scaleY, 1);
+        const slide = pptx.addSlide();
+        const offsetX = padding - bounds.minX;
+        const offsetY = padding - bounds.minY;
+        const pxToIn = (px) => parseFloat(((px / 96) * scaleFactor).toFixed(2));
+        const scaleIn = (val) => parseFloat((val * scaleFactor).toFixed(2));
+
+        const sanitizeText = (text) => {
+            if (!text) return '';
+            return text.toString().replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '');
+        };
+
+        nodes.forEach(node => {
+            const x = pxToIn(node.position.x + offsetX);
+            const y = pxToIn(node.position.y + offsetY);
+            const w = Math.max(0.01, pxToIn(node.width || 280));
+            const h = Math.max(0.01, pxToIn(node.height || 160));
+
+            slide.addShape('rect', { x: x, y: y, w: w, h: h, fill: { color: 'FFFFFF' }, line: { color: '333333', width: 1 } });
+
+            const nameFontSize = Math.max(10, Math.round(18 * scaleFactor));
+            slide.addText(sanitizeText(node.data.name) || 'Vacant', {
+                x: x, y: y + pxToIn(35), w: w, h: scaleIn(0.3),
+                fontSize: nameFontSize, bold: true, align: 'center', color: '1e293b'
+            });
+        });
+
+        await pptx.writeFile({ fileName: 'Debug_Text_Only.pptx' });
+    } catch (error) {
+        alert("Debug Text Failed: " + error.message);
+    }
+};
+
 export const exportToDOCX = async (elementId, nodes) => {
     try {
         const element = document.getElementById(elementId);
