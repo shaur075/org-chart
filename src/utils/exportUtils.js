@@ -42,149 +42,56 @@ export const calculateChartBounds = (nodes) => {
     };
 };
 
-// Helper to normalize root, measure content, and execute callback
-const withNormalizedRoot = async (elementId, nodes, cb) => {
+export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') => {
     const element = document.getElementById(elementId);
-    if (!element) throw new Error("Chart element not found!");
-
-    // Capture previous state
-    const prev = {
-        transform: element.style.transform,
-        width: element.style.width,
-        height: element.style.height,
-        overflow: element.style.overflow,
-    };
+    if (!element) {
+        alert("Chart element not found!");
+        return;
+    }
 
     try {
-        // Reset styles for full capture
-        element.style.transform = 'none';
-        element.style.overflow = 'visible';
-
-        // Wait for fonts and layout
-        await document.fonts?.ready;
-        await new Promise(r => requestAnimationFrame(r));
-
-        // Calculate true content bounds
-        const bounds = calculateChartBounds(nodes);
-        const padding = 50;
-        const width = bounds.width + (padding * 2);
-        const height = bounds.height + (padding * 2);
-
-        // Force container size to match content
-        element.style.width = `${width}px`;
-        element.style.height = `${height}px`;
-
-        // Execute callback with normalized element and dimensions
-        return await cb(element, width, height, bounds, padding);
-
-    } finally {
-        // Restore original styles
-        Object.assign(element.style, prev);
-    }
-};
-
-// Helper to trim transparent pixels from canvas
-const trimCanvas = (canvas) => {
-    const ctx = canvas.getContext('2d');
-    const width = canvas.width;
-    const height = canvas.height;
-    const imageData = ctx.getImageData(0, 0, width, height);
-    const data = imageData.data;
-
-    let minX = width, minY = height, maxX = 0, maxY = 0;
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const alpha = data[(y * width + x) * 4 + 3];
-            if (alpha > 0) {
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-            }
+        // Hide instruction panel before export
+        const instructionPanel = element.querySelector('.instruction-panel');
+        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
+        if (instructionPanel) {
+            instructionPanel.style.display = 'none';
         }
-    }
 
-    // If empty, return original
-    if (minX > maxX || minY > maxY) return canvas;
+        // Calculate actual chart dimensions from nodes
+        const bounds = calculateChartBounds(nodes);
+        const padding = 100;
+        const captureWidth = bounds.width + (padding * 2);
+        const captureHeight = bounds.height + (padding * 2);
 
-    const trimmedWidth = maxX - minX + 1;
-    const trimmedHeight = maxY - minY + 1;
-    const trimmedCanvas = document.createElement('canvas');
-    trimmedCanvas.width = trimmedWidth;
-    trimmedCanvas.height = trimmedHeight;
-    const trimmedCtx = trimmedCanvas.getContext('2d');
-    trimmedCtx.drawImage(canvas, minX, minY, trimmedWidth, trimmedHeight, 0, 0, trimmedWidth, trimmedHeight);
-
-    return trimmedCanvas;
-};
-
-// Helper to rasterize full content and trim whitespace
-const rasterizeFull = async (element, width, height, bounds, padding, scale = 2) => {
-    // Handle viewport transform manually since we are in normalized mode
-    // We need to shift the viewport to show the content starting at (padding, padding)
-    const viewport = element.querySelector('.react-flow__viewport');
-    let originalTransform = '';
-    if (viewport) {
-        originalTransform = viewport.style.transform;
-        viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
-        viewport.style.transformOrigin = '0 0';
-    }
-
-    try {
         const dataUrl = await toPng(element, {
-            width: width,
-            height: height,
-            canvasWidth: width * scale,
-            canvasHeight: height * scale,
-            style: {
-                transform: 'none',
-                zoom: 1,
-                width: `${width}px`,
-                height: `${height}px`,
-                overflow: 'visible'
-            },
-            pixelRatio: scale,
+            cacheBust: true,
+            backgroundColor: '#ffffff',
             filter: (node) => {
+                // Exclude React Flow controls and panels
                 if (node.classList) {
                     return !node.classList.contains('react-flow__controls') &&
                         !node.classList.contains('react-flow__minimap') &&
                         !node.classList.contains('react-flow__attribution') &&
-                        !node.classList.contains('react-flow__background') &&
-                        !node.classList.contains('instruction-panel') &&
-                        !node.classList.contains('no-export');
+                        !node.classList.contains('react-flow__background');
                 }
                 return true;
-            }
+            },
+            width: captureWidth,
+            height: captureHeight,
+            pixelRatio: 3,  // High quality
+            skipFonts: false
         });
 
-        const img = new Image();
-        img.src = dataUrl;
-        await new Promise(r => img.onload = r);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-
-        return trimCanvas(canvas);
-
-    } finally {
-        if (viewport) {
-            viewport.style.transform = originalTransform;
-            viewport.style.transformOrigin = '';
+        // Restore instruction panel
+        if (instructionPanel) {
+            instructionPanel.style.display = originalDisplay;
         }
-    }
-};
 
-export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') => {
-    try {
-        await withNormalizedRoot(elementId, nodes, async (element, width, height, bounds, padding) => {
-            const canvas = await rasterizeFull(element, width, height, bounds, padding, 2);
-            const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-            saveAs(blob, fileName);
-        });
+        // Download the image
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = dataUrl;
+        link.click();
     } catch (err) {
         console.error("PNG Export Error:", err);
         alert("Failed to export PNG. Error: " + err.message);
@@ -192,41 +99,61 @@ export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') 
 };
 
 export const exportToPDF = async (elementId, nodes, fileName = 'org-chart.pdf') => {
+    const element = document.getElementById(elementId);
+    if (!element) {
+        alert("Chart element not found!");
+        return;
+    }
+
     try {
-        await withNormalizedRoot(elementId, nodes, async (element, width, height, bounds, padding) => {
-            const canvas = await rasterizeFull(element, width, height, bounds, padding, 2);
-            const imgW = canvas.width;
-            const imgH = canvas.height;
+        // Hide instruction panel
+        const instructionPanel = element.querySelector('.instruction-panel');
+        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
+        if (instructionPanel) {
+            instructionPanel.style.display = 'none';
+        }
 
-            // Helper to convert px to mm (assuming 96 DPI for screen px, but we scaled up)
-            // Actually, we should treat the canvas dimensions as high-res pixels.
-            // Let's assume 300 DPI for print quality.
-            const mm = (px) => px * 25.4 / 192; // 192 = 96 * 2 (scale factor)
+        // Calculate actual chart dimensions
+        const bounds = calculateChartBounds(nodes);
+        const padding = 100;
+        const captureWidth = bounds.width + (padding * 2);
+        const captureHeight = bounds.height + (padding * 2);
 
-            // Choose page orientation
-            const orientation = imgW > imgH ? 'landscape' : 'portrait';
-            const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
-
-            const pageWidth = pdf.internal.pageSize.getWidth();
-            const pageHeight = pdf.internal.pageSize.getHeight();
-            const margin = 10; // mm
-            const drawableW = pageWidth - (margin * 2);
-            const drawableH = pageHeight - (margin * 2);
-
-            const imgW_mm = mm(imgW);
-            const imgH_mm = mm(imgH);
-
-            // If it fits on one page (scaled down if necessary)
-            if (imgW_mm <= drawableW && imgH_mm <= drawableH) {
-                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, margin, imgW_mm, imgH_mm);
-            } else {
-                // Scale to fit width or height, maintaining aspect ratio
-                const scale = Math.min(drawableW / imgW_mm, drawableH / imgH_mm);
-                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, margin, imgW_mm * scale, imgH_mm * scale);
-            }
-
-            pdf.save(fileName);
+        const dataUrl = await toPng(element, {
+            cacheBust: true,
+            backgroundColor: '#ffffff',
+            filter: (node) => {
+                if (node.classList) {
+                    return !node.classList.contains('react-flow__controls') &&
+                        !node.classList.contains('react-flow__minimap') &&
+                        !node.classList.contains('react-flow__attribution') &&
+                        !node.classList.contains('react-flow__background');
+                }
+                return true;
+            },
+            width: captureWidth,
+            height: captureHeight,
+            pixelRatio: 3,
+            skipFonts: false
         });
+
+        // Restore instruction panel
+        if (instructionPanel) {
+            instructionPanel.style.display = originalDisplay;
+        }
+
+        // Create PDF with the image
+        const img = new Image();
+        img.src = dataUrl;
+        img.onload = () => {
+            const pdf = new jsPDF({
+                orientation: img.width > img.height ? 'landscape' : 'portrait',
+                unit: 'px',
+                format: [img.width, img.height]
+            });
+            pdf.addImage(dataUrl, 'PNG', 0, 0, img.width, img.height);
+            pdf.save(fileName);
+        };
     } catch (err) {
         console.error("PDF Export Error:", err);
         alert("Failed to export PDF. Error: " + err.message);
@@ -235,41 +162,74 @@ export const exportToPDF = async (elementId, nodes, fileName = 'org-chart.pdf') 
 
 export const exportToDOCX = async (elementId, nodes) => {
     try {
-        await withNormalizedRoot(elementId, nodes, async (element, width, height, bounds, padding) => {
-            const canvas = await rasterizeFull(element, width, height, bounds, padding, 2);
-            const png = canvas.toDataURL('image/png');
+        const element = document.getElementById(elementId);
+        if (!element) {
+            alert("Chart element not found!");
+            return;
+        }
 
-            const doc = new Document({
-                sections: [{
-                    properties: {
-                        page: {
-                            margin: {
-                                top: 720, // 0.5 inch (twips)
-                                right: 720,
-                                bottom: 720,
-                                left: 720
-                            }
-                        }
-                    },
-                    children: [
-                        new Paragraph({
-                            children: [
-                                new ImageRun({
-                                    data: Uint8Array.from(atob(png.split(',')[1]), c => c.charCodeAt(0)),
-                                    transformation: {
-                                        width: 600, // Max width for DOCX
-                                        height: (canvas.height / canvas.width) * 600, // Maintain aspect ratio
-                                    },
-                                }),
-                            ],
-                        }),
-                    ],
-                }],
-            });
+        // Hide instruction panel
+        const instructionPanel = element.querySelector('.instruction-panel');
+        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
+        if (instructionPanel) {
+            instructionPanel.style.display = 'none';
+        }
 
-            const blob = await Packer.toBlob(doc);
-            saveAs(blob, "OrgChart.docx");
+        const dataUrl = await toPng(element, {
+            cacheBust: true,
+            backgroundColor: '#ffffff',
+            filter: (node) => {
+                if (node.classList) {
+                    return !node.classList.contains('react-flow__controls') &&
+                        !node.classList.contains('react-flow__minimap') &&
+                        !node.classList.contains('react-flow__attribution') &&
+                        !node.classList.contains('react-flow__background') &&
+                        !node.classList.contains('instruction-panel');
+                }
+                return true;
+            },
+            width: element.scrollWidth,
+            height: element.scrollHeight,
+            pixelRatio: 2
         });
+
+        // Restore instruction panel
+        if (instructionPanel) {
+            instructionPanel.style.display = originalDisplay;
+        }
+
+        const doc = new Document({
+            sections: [{
+                properties: {},
+                children: [
+                    new Paragraph({
+                        children: [
+                            new TextRun({
+                                text: "Organization Chart",
+                                bold: true,
+                                size: 32,
+                            }),
+                        ],
+                        spacing: { after: 400 },
+                    }),
+                    new Paragraph({
+                        children: [
+                            new ImageRun({
+                                data: Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0)),
+                                transformation: {
+                                    width: 600,
+                                    height: 400,
+                                },
+                            }),
+                        ],
+                    }),
+                ],
+            }],
+        });
+
+        const blob = await Packer.toBlob(doc);
+        saveAs(blob, "OrgChart.docx");
+
     } catch (error) {
         console.error("Error exporting to DOCX:", error);
         alert("Failed to export DOCX. Error: " + error.message);
