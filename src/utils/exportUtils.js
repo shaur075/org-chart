@@ -77,23 +77,48 @@ const getChartImage = async (elementId, nodes) => {
             return true;
         },
         onClone: (clonedNode) => {
-            const viewport = clonedNode.querySelector('.react-flow__viewport');
-            if (viewport) {
-                // Reset transform to show full chart at scale 1, shifted by minX/minY
-                viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
-                viewport.style.transformOrigin = '0 0'; // Ensure consistent scaling origin
-            }
-
-            // Also ensure the cloned container has the correct size and overflow
+            // 1. Resize the main wrapper (org-chart-container)
             clonedNode.style.width = `${captureWidth}px`;
             clonedNode.style.height = `${captureHeight}px`;
             clonedNode.style.overflow = 'visible';
 
-            // CRITICAL: Resize the inner wrapper (OrgChartFlow's div) which has fixed 80vh
+            // 2. Resize the inner wrapper (OrgChartFlow's div)
             const innerWrapper = clonedNode.firstElementChild;
             if (innerWrapper) {
+                innerWrapper.style.width = '100%';
                 innerWrapper.style.height = '100%';
                 innerWrapper.style.overflow = 'visible';
+            }
+
+            // 3. Resize React Flow container
+            const reactFlow = clonedNode.querySelector('.react-flow');
+            if (reactFlow) {
+                reactFlow.style.width = '100%';
+                reactFlow.style.height = '100%';
+                reactFlow.style.overflow = 'visible';
+            }
+
+            // 4. Resize Renderer and Pane
+            const renderer = clonedNode.querySelector('.react-flow__renderer');
+            if (renderer) {
+                renderer.style.width = '100%';
+                renderer.style.height = '100%';
+                renderer.style.overflow = 'visible';
+            }
+
+            const pane = clonedNode.querySelector('.react-flow__pane');
+            if (pane) {
+                pane.style.width = '100%';
+                pane.style.height = '100%';
+                pane.style.overflow = 'visible';
+            }
+
+            // 5. Transform Viewport
+            const viewport = clonedNode.querySelector('.react-flow__viewport');
+            if (viewport) {
+                // Reset transform to show full chart at scale 1, shifted by minX/minY
+                viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
+                viewport.style.transformOrigin = '0 0';
             }
         }
     });
