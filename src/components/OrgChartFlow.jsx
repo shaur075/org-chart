@@ -373,6 +373,7 @@ const OrgChartInner = (props) => {
                 fitViewOptions={{ padding: 0.2 }}
                 minZoom={0.1}
                 maxZoom={4}
+                onlyRenderVisibleElements={false}
             >
                 <Controls />
                 <MiniMap />
