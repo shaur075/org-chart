@@ -88,6 +88,13 @@ const getChartImage = async (elementId, nodes) => {
             clonedNode.style.width = `${captureWidth}px`;
             clonedNode.style.height = `${captureHeight}px`;
             clonedNode.style.overflow = 'visible';
+
+            // CRITICAL: Resize the inner wrapper (OrgChartFlow's div) which has fixed 80vh
+            const innerWrapper = clonedNode.firstElementChild;
+            if (innerWrapper) {
+                innerWrapper.style.height = '100%';
+                innerWrapper.style.overflow = 'visible';
+            }
         }
     });
 
