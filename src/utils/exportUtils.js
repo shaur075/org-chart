@@ -17,9 +17,11 @@ const calculateChartBounds = (nodes) => {
     let maxY = -Infinity;
 
     nodes.forEach(node => {
-        if (node.position) {
-            const x = node.position.x;
-            const y = node.position.y;
+        // Use positionAbsolute if available (for precise bounds including parent/child relationships)
+        const pos = node.positionAbsolute || node.position;
+        if (pos) {
+            const x = pos.x;
+            const y = pos.y;
             const width = node.width || node.measured?.width || (node.type === 'text' ? 200 : 280);
             const height = node.height || node.measured?.height || (node.type === 'text' ? 150 : 200);
 
