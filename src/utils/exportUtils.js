@@ -235,12 +235,11 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const bounds = calculateChartBounds(nodes);
         const padding = 50; // pixels
 
-        // Spacing Factor to spread nodes out and prevent overlap
-        // Since we are forcing large boxes (320x280), we need to scale the layout coordinates
-        const spacingFactor = 2.5;
+        // Direct Mapping: 1px on screen = 1/96 inch on slide
+        // No spacing factor, no forced dimensions. Exact replica.
 
-        const widthPx = (bounds.width * spacingFactor) + (padding * 2);
-        const heightPx = (bounds.height * spacingFactor) + (padding * 2);
+        const widthPx = bounds.width + (padding * 2);
+        const heightPx = bounds.height + (padding * 2);
 
         // Convert to inches (96 DPI approximation)
         // Ensure minimum slide size (e.g. 10x5.625) to avoid tiny slides for single nodes
@@ -254,8 +253,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const slide = pptx.addSlide();
 
         // Offset to center/place chart in slide (accounting for minX/minY)
-        const offsetX = padding - (bounds.minX * spacingFactor);
-        const offsetY = padding - (bounds.minY * spacingFactor);
+        const offsetX = padding - bounds.minX;
+        const offsetY = padding - bounds.minY;
 
         // Helper to convert px to inches (No scaling needed as we resized the slide)
         const pxToIn = (px) => parseFloat((px / 96).toFixed(2));
@@ -396,16 +395,17 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     const sPos = sourceNode.positionAbsolute || sourceNode.position;
                     const tPos = targetNode.positionAbsolute || targetNode.position;
 
-                    // Apply Spacing Factor to coordinates
-                    const sX = (sPos.x * spacingFactor) + offsetX;
-                    const sY = (sPos.y * spacingFactor) + offsetY;
-                    const sW = sourceNode.width || 320;
-                    const sH = sourceNode.height || 280;
+                    // Direct mapping without spacing factor
+                    const sX = sPos.x + offsetX;
+                    const sY = sPos.y + offsetY;
+                    // Use measured dimensions if available, else fallback
+                    const sW = sourceNode.measured?.width || sourceNode.width || 200;
+                    const sH = sourceNode.measured?.height || sourceNode.height || 150;
 
-                    const tX = (tPos.x * spacingFactor) + offsetX;
-                    const tY = (tPos.y * spacingFactor) + offsetY;
-                    const tW = targetNode.width || 320;
-                    const tH = targetNode.height || 280;
+                    const tX = tPos.x + offsetX;
+                    const tY = tPos.y + offsetY;
+                    const tW = targetNode.measured?.width || targetNode.width || 200;
+                    const tH = targetNode.measured?.height || targetNode.height || 150;
 
                     let startX, startY, endX, endY;
 
@@ -511,13 +511,13 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             // Use positionAbsolute for correct global coordinates
             const pos = node.positionAbsolute || node.position;
 
-            // Apply Spacing Factor to coordinates
-            const x = pxToIn((pos.x * spacingFactor) + offsetX);
-            const y = pxToIn((pos.y * spacingFactor) + offsetY);
+            // Direct mapping without spacing factor
+            const x = pxToIn(pos.x + offsetX);
+            const y = pxToIn(pos.y + offsetY);
 
-            const w = Math.max(0.01, pxToIn(node.width || 320)); // Increased width
-            // Increase default height to accommodate spacing and wrapping
-            const h = Math.max(0.01, pxToIn(node.height || 280)); // Increased height
+            // Use measured dimensions if available, else fallback
+            const w = Math.max(0.01, pxToIn(node.measured?.width || node.width || 200));
+            const h = Math.max(0.01, pxToIn(node.measured?.height || node.height || 150));
 
             // Determine styling based on data
             const isVacant = !node.data.name || node.data.name.toLowerCase() === 'vacant';
@@ -554,10 +554,10 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             });
 
             // Avatar Circle (Top Left)
-            const avatarSizePx = 50;
+            const avatarSizePx = 40; // Smaller avatar for standard nodes
             const avatarSizeIn = pxToIn(avatarSizePx);
-            const avatarX = x + pxToIn(15);
-            const avatarY = y - pxToIn(25);
+            const avatarX = x + pxToIn(10);
+            const avatarY = y - pxToIn(20);
 
             // Use rounded rect instead of oval
             slide.addShape('rect', {
@@ -569,7 +569,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Initials inside Avatar
             const initials = isVacant ? '?' : getInitials(node.data.name);
-            const avatarFontSize = 12; // Fixed 12pt
+            const avatarFontSize = 10; // Fixed 10pt
             slide.addText(sanitizeText(initials), {
                 x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn,
                 fontSize: avatarFontSize,
@@ -581,15 +581,15 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             });
 
             // Text Positioning Constants (Relative to Node Top)
-            // Increased spacing to avoid jumbling
-            const nameY = pxToIn(40);
-            const desigY = pxToIn(90); // +50px
-            const bandY = pxToIn(140); // +50px
-            const salaryLineY = pxToIn(185);
-            const salaryY = pxToIn(190); // +50px
+            // Adjusted for standard node size (approx 200x150)
+            const nameY = pxToIn(25);
+            const desigY = pxToIn(60);
+            const bandY = pxToIn(90);
+            const salaryLineY = pxToIn(120);
+            const salaryY = pxToIn(125);
 
             // Name
-            const nameFontSize = 14; // Fixed 14pt
+            const nameFontSize = 12; // Fixed 12pt (approx 16px)
             slide.addText(sanitizeText(node.data.name) || 'Vacant', {
                 x: x, y: y + nameY, w: w, h: scaleIn(0.3),
                 fontSize: nameFontSize,
@@ -603,9 +603,9 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             });
 
             // Designation
-            const desigFontSize = 11; // Fixed 11pt
+            const desigFontSize = 9; // Fixed 9pt (approx 12px)
             slide.addText(sanitizeText(node.data.designation) || '', {
-                x: x, y: y + desigY, w: w, h: scaleIn(0.4), // Increased height 0.3 -> 0.4
+                x: x, y: y + desigY, w: w, h: scaleIn(0.3),
                 fontSize: desigFontSize,
                 color: '64748b',
                 align: 'center',
@@ -617,7 +617,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Band (if exists)
             if (node.data.band) {
-                const bandFontSize = 11; // Fixed 11pt
+                const bandFontSize = 9; // Fixed 9pt
                 slide.addText(`Band: ${sanitizeText(node.data.band)}`, {
                     x: x, y: y + bandY, w: w, h: scaleIn(0.3),
                     fontSize: bandFontSize,
@@ -634,11 +634,11 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             if (node.data.showSalary && node.data.salary) {
                 // Separator line
                 slide.addShape('line', {
-                    x: x + pxToIn(20), y: y + salaryLineY, w: Math.max(0.01, w - pxToIn(40)), h: 0,
+                    x: x + pxToIn(10), y: y + salaryLineY, w: Math.max(0.01, w - pxToIn(20)), h: 0,
                     line: { color: 'e2e8f0', width: 1 }
                 });
 
-                const salaryFontSize = 11; // Fixed 11pt
+                const salaryFontSize = 9; // Fixed 9pt
                 slide.addText(sanitizeText(node.data.salary), {
                     x: x, y: y + salaryY, w: w, h: scaleIn(0.3),
                     fontSize: salaryFontSize,
