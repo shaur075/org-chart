@@ -424,23 +424,32 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     const p = (val) => parseFloat(pxToIn(val).toFixed(2));
 
                     // Segment 1: Vertical down from Source
+                    // Ensure h is positive
+                    const seg1Y = Math.min(startY, midY);
+                    const seg1H = Math.abs(midY - startY);
                     slide.addShape('line', {
-                        x: p(startX), y: p(startY),
-                        w: 0, h: p(midY - startY), // Width 0 for vertical line
+                        x: p(startX), y: p(seg1Y),
+                        w: 0, h: p(seg1H),
                         line: { color: lineColor, width: lineWidth }
                     });
 
                     // Segment 2: Horizontal across
+                    // Ensure w is positive
+                    const seg2X = Math.min(startX, endX);
+                    const seg2W = Math.abs(endX - startX);
                     slide.addShape('line', {
-                        x: p(Math.min(startX, endX)), y: p(midY),
-                        w: p(Math.abs(endX - startX)), h: 0, // Height 0 for horizontal line
+                        x: p(seg2X), y: p(midY),
+                        w: p(seg2W), h: 0,
                         line: { color: lineColor, width: lineWidth }
                     });
 
                     // Segment 3: Vertical down to Target
+                    // Ensure h is positive
+                    const seg3Y = Math.min(midY, endY);
+                    const seg3H = Math.abs(endY - midY);
                     slide.addShape('line', {
-                        x: p(endX), y: p(midY),
-                        w: 0, h: p(endY - midY), // Width 0 for vertical line
+                        x: p(endX), y: p(seg3Y),
+                        w: 0, h: p(seg3H),
                         line: { color: lineColor, width: lineWidth }
                     });
                 }
