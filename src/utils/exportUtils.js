@@ -42,6 +42,42 @@ export const calculateChartBounds = (nodes) => {
     };
 };
 
+// Helper to trim transparent pixels from canvas
+const trimCanvas = (canvas) => {
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const data = imageData.data;
+
+    let minX = width, minY = height, maxX = 0, maxY = 0;
+
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const alpha = data[(y * width + x) * 4 + 3];
+            if (alpha > 0) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+    }
+
+    // If empty, return original
+    if (minX > maxX || minY > maxY) return canvas;
+
+    const trimmedWidth = maxX - minX + 1;
+    const trimmedHeight = maxY - minY + 1;
+    const trimmedCanvas = document.createElement('canvas');
+    trimmedCanvas.width = trimmedWidth;
+    trimmedCanvas.height = trimmedHeight;
+    const trimmedCtx = trimmedCanvas.getContext('2d');
+    trimmedCtx.drawImage(canvas, minX, minY, trimmedWidth, trimmedHeight, 0, 0, trimmedWidth, trimmedHeight);
+
+    return trimmedCanvas;
+};
+
 // Helper to capture chart image with correct bounds and no visual glitch
 const getChartImage = async (elementId, nodes) => {
     const element = document.getElementById(elementId);
@@ -49,14 +85,14 @@ const getChartImage = async (elementId, nodes) => {
 
     // Calculate bounds
     const bounds = calculateChartBounds(nodes);
-    const padding = 200; // Increased padding to prevent clipping
+    const padding = 50; // Reduced padding, we will trim anyway
     const captureWidth = bounds.width + (padding * 2);
     const captureHeight = bounds.height + (padding * 2);
 
     // Use toPng with onClone to modify the viewport in the clone only
     const dataUrl = await toPng(element, {
         cacheBust: true,
-        backgroundColor: '#ffffff',
+        backgroundColor: null,
         width: captureWidth,
         height: captureHeight,
         pixelRatio: 2,
@@ -123,7 +159,33 @@ const getChartImage = async (elementId, nodes) => {
         }
     });
 
-    return { dataUrl, width: captureWidth, height: captureHeight };
+    // Process image: Load -> Trim -> Return
+    const img = new Image();
+    img.src = dataUrl;
+    await new Promise(r => img.onload = r);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+
+    const trimmedCanvas = trimCanvas(canvas);
+
+    // Add white background to the trimmed canvas (since we captured transparent)
+    const finalCanvas = document.createElement('canvas');
+    finalCanvas.width = trimmedCanvas.width;
+    finalCanvas.height = trimmedCanvas.height;
+    const finalCtx = finalCanvas.getContext('2d');
+    finalCtx.fillStyle = '#ffffff';
+    finalCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+    finalCtx.drawImage(trimmedCanvas, 0, 0);
+
+    return {
+        dataUrl: finalCanvas.toDataURL('image/png'),
+        width: finalCanvas.width,
+        height: finalCanvas.height
+    };
 };
 
 export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') => {
