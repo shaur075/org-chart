@@ -231,23 +231,6 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             return text.toString().replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '');
         };
 
-        // Helper to calculate required width based on text length
-        const calculateNodeWidth = (node) => {
-            const baseWidth = 320;
-            const charWidth = 9; // Approx width per char for font size 16/12
-            const padding = 40;
-
-            const nameLen = (node.data.name || '').length;
-            const desigLen = (node.data.designation || '').length;
-            const bandLen = (node.data.band || '').length;
-            const salaryLen = (node.data.salary || '').length;
-
-            const maxLen = Math.max(nameLen, desigLen, bandLen, salaryLen);
-            const requiredWidth = (maxLen * charWidth) + padding;
-
-            return Math.max(baseWidth, requiredWidth);
-        };
-
         // Calculate bounds to set slide size
         const bounds = calculateChartBounds(nodes);
         const padding = 50; // pixels
@@ -410,12 +393,12 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 if (sourceNode && targetNode) {
                     const sX = sourceNode.position.x + offsetX;
                     const sY = sourceNode.position.y + offsetY;
-                    const sW = calculateNodeWidth(sourceNode);
+                    const sW = sourceNode.width || 320;
                     const sH = sourceNode.height || 280;
 
                     const tX = targetNode.position.x + offsetX;
                     const tY = targetNode.position.y + offsetY;
-                    const tW = calculateNodeWidth(targetNode);
+                    const tW = targetNode.width || 320;
                     const tH = targetNode.height || 280;
 
                     let startX, startY, endX, endY;
@@ -591,7 +574,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 align: 'center',
                 valign: 'top',
                 color: '1e293b',
-                wrap: false // Single line
+                wrap: false, // Single line
+                shrinkText: true // Auto-shrink to fit
             });
 
             // Designation
@@ -602,7 +586,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 color: '64748b',
                 align: 'center',
                 valign: 'top',
-                wrap: false // Single line
+                wrap: false, // Single line
+                shrinkText: true // Auto-shrink to fit
             });
 
             // Band (if exists)
@@ -614,7 +599,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     color: '64748b',
                     align: 'center',
                     valign: 'top',
-                    wrap: false // Single line
+                    wrap: false, // Single line
+                    shrinkText: true // Auto-shrink to fit
                 });
             }
 
@@ -634,7 +620,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     bold: true,
                     align: 'center',
                     valign: 'top',
-                    wrap: false // Single line
+                    wrap: false, // Single line
+                    shrinkText: true // Auto-shrink to fit
                 });
             }
 
