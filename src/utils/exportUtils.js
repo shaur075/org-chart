@@ -238,17 +238,13 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const heightPx = bounds.height + (padding * 2);
 
         // Convert to inches (96 DPI approximation)
-        let chartWidthIn = widthPx / 96;
-        let chartHeightIn = heightPx / 96;
+        // Ensure minimum slide size (e.g. 10x5.625) to avoid tiny slides for single nodes
+        let chartWidthIn = Math.max(10, widthPx / 96);
+        let chartHeightIn = Math.max(5.625, heightPx / 96);
 
-        // Standard PowerPoint Slide Size (16:9) is 10 x 5.625 inches
-        const SLIDE_WIDTH = 10;
-        const SLIDE_HEIGHT = 5.625;
-
-        // Calculate Scale Factor to fit chart into slide
-        const scaleX = SLIDE_WIDTH / chartWidthIn;
-        const scaleY = SLIDE_HEIGHT / chartHeightIn;
-        const scaleFactor = Math.min(scaleX, scaleY, 1);
+        // Define Custom Layout to fit the chart exactly (Dynamic Slide Size)
+        pptx.defineLayout({ name: 'CUSTOM_LAYOUT', width: chartWidthIn, height: chartHeightIn });
+        pptx.layout = 'CUSTOM_LAYOUT';
 
         const slide = pptx.addSlide();
 
@@ -256,11 +252,11 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const offsetX = padding - bounds.minX;
         const offsetY = padding - bounds.minY;
 
-        // Helper to convert px to inches with SCALING
-        const pxToIn = (px) => parseFloat(((px / 96) * scaleFactor).toFixed(2));
+        // Helper to convert px to inches (No scaling needed as we resized the slide)
+        const pxToIn = (px) => parseFloat((px / 96).toFixed(2));
 
-        // Helper for raw inches scaling (for cost panel)
-        const scaleIn = (val) => parseFloat((val * scaleFactor).toFixed(2));
+        // Helper for raw inches scaling (No scaling needed)
+        const scaleIn = (val) => parseFloat(val.toFixed(2));
 
         // Helper to get initials
         const getInitials = (fullName) => {
@@ -378,7 +374,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 y: panelY,
                 w: scaleIn(panelW),
                 colW: costs.hasRedundancy ? [scaleIn(2.25), scaleIn(2.25)] : [scaleIn(3.5)],
-                fontSize: Math.max(8, Math.round(10 * scaleFactor)),
+                fontSize: 10,
                 border: { pt: 1, color: 'e2e8f0' },
                 autoPage: false
             });
@@ -419,7 +415,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
                     // Simple Elbow Logic
                     const lineColor = '334155'; // Darker Slate for visibility
-                    const lineWidth = 1.5 * scaleFactor;
+                    const lineWidth = 1.5; // Fixed width 1.5pt
                     const p = (val) => parseFloat(pxToIn(val).toFixed(2));
 
                     if (layoutDirection === 'LR') {
@@ -518,7 +514,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             let borderColor = '333333';
             let borderType = 'solid';
-            let borderWidth = 2 * scaleFactor;
+            let borderWidth = 2; // Fixed width 2pt
 
             let avatarBg = '2563eb';
             let avatarText = 'FFFFFF';
@@ -527,11 +523,11 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 fillColor = 'f0f2f5';
                 borderColor = '666666';
                 borderType = 'dash';
-                borderWidth = 2 * scaleFactor;
+                borderWidth = 2;
                 avatarBg = 'e2e8f0';
             } else if (isRedundant) {
                 borderColor = 'FF0000';
-                borderWidth = 3 * scaleFactor;
+                borderWidth = 3;
             }
 
             // Main Box - Simplified to standard rect, no shadow
@@ -552,13 +548,13 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             slide.addShape('rect', {
                 x: avatarX, y: avatarY, w: Math.max(0.01, avatarSizeIn), h: Math.max(0.01, avatarSizeIn),
                 fill: { color: avatarBg },
-                line: { color: 'FFFFFF', width: 2 * scaleFactor },
+                line: { color: 'FFFFFF', width: 2 },
                 rectRadius: 1 // Fully rounded
             });
 
             // Initials inside Avatar
             const initials = isVacant ? '?' : getInitials(node.data.name);
-            const avatarFontSize = Math.max(8, Math.round(12 * scaleFactor));
+            const avatarFontSize = 12; // Fixed 12pt
             slide.addText(sanitizeText(initials), {
                 x: avatarX, y: avatarY, w: avatarSizeIn, h: avatarSizeIn,
                 fontSize: avatarFontSize,
@@ -578,7 +574,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const salaryY = pxToIn(190); // +50px
 
             // Name
-            const nameFontSize = Math.max(8, Math.round(14 * scaleFactor)); // Reduced 16 -> 14
+            const nameFontSize = 14; // Fixed 14pt
             slide.addText(sanitizeText(node.data.name) || 'Vacant', {
                 x: x, y: y + nameY, w: w, h: scaleIn(0.3),
                 fontSize: nameFontSize,
@@ -592,7 +588,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             });
 
             // Designation
-            const desigFontSize = Math.max(7, Math.round(10 * scaleFactor)); // Reduced 12 -> 10
+            const desigFontSize = 11; // Fixed 11pt
             slide.addText(sanitizeText(node.data.designation) || '', {
                 x: x, y: y + desigY, w: w, h: scaleIn(0.4), // Increased height 0.3 -> 0.4
                 fontSize: desigFontSize,
@@ -606,7 +602,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Band (if exists)
             if (node.data.band) {
-                const bandFontSize = Math.max(7, Math.round(10 * scaleFactor)); // Reduced 11 -> 10
+                const bandFontSize = 11; // Fixed 11pt
                 slide.addText(`Band: ${sanitizeText(node.data.band)}`, {
                     x: x, y: y + bandY, w: w, h: scaleIn(0.3),
                     fontSize: bandFontSize,
@@ -627,7 +623,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     line: { color: 'e2e8f0', width: 1 }
                 });
 
-                const salaryFontSize = Math.max(7, Math.round(10 * scaleFactor)); // Reduced 12 -> 10
+                const salaryFontSize = 11; // Fixed 11pt
                 slide.addText(sanitizeText(node.data.salary), {
                     x: x, y: y + salaryY, w: w, h: scaleIn(0.3),
                     fontSize: salaryFontSize,
