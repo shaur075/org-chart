@@ -418,7 +418,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     }
 
                     // Simple Elbow Logic
-                    const lineColor = '94a3b8'; // Slate-400
+                    const lineColor = '334155'; // Darker Slate for visibility
                     const lineWidth = 1.5 * scaleFactor;
                     const p = (val) => parseFloat(pxToIn(val).toFixed(2));
 
@@ -429,29 +429,35 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                         // Segment 1: Horizontal from Source
                         const seg1X = Math.min(startX, midX);
                         const seg1W = Math.abs(midX - startX);
-                        slide.addShape('line', {
-                            x: p(seg1X), y: p(startY),
-                            w: p(seg1W), h: 0,
-                            line: { color: lineColor, width: lineWidth }
-                        });
+                        if (seg1W > 0) {
+                            slide.addShape('line', {
+                                x: p(seg1X), y: p(startY),
+                                w: p(seg1W), h: 0,
+                                line: { color: lineColor, width: lineWidth }
+                            });
+                        }
 
                         // Segment 2: Vertical
                         const seg2Y = Math.min(startY, endY);
                         const seg2H = Math.abs(endY - startY);
-                        slide.addShape('line', {
-                            x: p(midX), y: p(seg2Y),
-                            w: 0, h: p(seg2H),
-                            line: { color: lineColor, width: lineWidth }
-                        });
+                        if (seg2H > 0) {
+                            slide.addShape('line', {
+                                x: p(midX), y: p(seg2Y),
+                                w: 0, h: p(seg2H),
+                                line: { color: lineColor, width: lineWidth }
+                            });
+                        }
 
                         // Segment 3: Horizontal to Target
                         const seg3X = Math.min(midX, endX);
                         const seg3W = Math.abs(endX - midX);
-                        slide.addShape('line', {
-                            x: p(seg3X), y: p(endY),
-                            w: p(seg3W), h: 0,
-                            line: { color: lineColor, width: lineWidth }
-                        });
+                        if (seg3W > 0) {
+                            slide.addShape('line', {
+                                x: p(seg3X), y: p(endY),
+                                w: p(seg3W), h: 0,
+                                line: { color: lineColor, width: lineWidth }
+                            });
+                        }
 
                     } else {
                         // Vertical Elbow: Vertical -> Horizontal -> Vertical
@@ -460,29 +466,35 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                         // Segment 1: Vertical down from Source
                         const seg1Y = Math.min(startY, midY);
                         const seg1H = Math.abs(midY - startY);
-                        slide.addShape('line', {
-                            x: p(startX), y: p(seg1Y),
-                            w: 0, h: p(seg1H),
-                            line: { color: lineColor, width: lineWidth }
-                        });
+                        if (seg1H > 0) {
+                            slide.addShape('line', {
+                                x: p(startX), y: p(seg1Y),
+                                w: 0, h: p(seg1H),
+                                line: { color: lineColor, width: lineWidth }
+                            });
+                        }
 
                         // Segment 2: Horizontal across
                         const seg2X = Math.min(startX, endX);
                         const seg2W = Math.abs(endX - startX);
-                        slide.addShape('line', {
-                            x: p(seg2X), y: p(midY),
-                            w: p(seg2W), h: 0,
-                            line: { color: lineColor, width: lineWidth }
-                        });
+                        if (seg2W > 0) {
+                            slide.addShape('line', {
+                                x: p(seg2X), y: p(midY),
+                                w: p(seg2W), h: 0,
+                                line: { color: lineColor, width: lineWidth }
+                            });
+                        }
 
                         // Segment 3: Vertical down to Target
                         const seg3Y = Math.min(midY, endY);
                         const seg3H = Math.abs(endY - midY);
-                        slide.addShape('line', {
-                            x: p(endX), y: p(seg3Y),
-                            w: 0, h: p(seg3H),
-                            line: { color: lineColor, width: lineWidth }
-                        });
+                        if (seg3H > 0) {
+                            slide.addShape('line', {
+                                x: p(endX), y: p(seg3Y),
+                                w: 0, h: p(seg3H),
+                                line: { color: lineColor, width: lineWidth }
+                            });
+                        }
                     }
                 }
             });
@@ -582,7 +594,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             // Designation
             const desigFontSize = Math.max(7, Math.round(10 * scaleFactor)); // Reduced 12 -> 10
             slide.addText(sanitizeText(node.data.designation) || '', {
-                x: x, y: y + desigY, w: w, h: scaleIn(0.3),
+                x: x, y: y + desigY, w: w, h: scaleIn(0.4), // Increased height 0.3 -> 0.4
                 fontSize: desigFontSize,
                 color: '64748b',
                 align: 'center',
