@@ -113,17 +113,19 @@ const getChartImage = async (elementId, nodes) => {
             return true;
         },
         onClone: (clonedNode) => {
-            // 1. Resize the main wrapper (org-chart-container)
+            // 1. Resize the main wrapper (org-chart-container) and remove background
             clonedNode.style.width = `${captureWidth}px`;
             clonedNode.style.height = `${captureHeight}px`;
             clonedNode.style.overflow = 'visible';
+            clonedNode.style.background = 'transparent'; // CRITICAL: Enable transparency for trimming
 
-            // 2. Resize the inner wrapper (OrgChartFlow's div)
+            // 2. Resize the inner wrapper (OrgChartFlow's div) and remove background
             const innerWrapper = clonedNode.firstElementChild;
             if (innerWrapper) {
                 innerWrapper.style.width = '100%';
                 innerWrapper.style.height = '100%';
                 innerWrapper.style.overflow = 'visible';
+                innerWrapper.style.background = 'transparent'; // CRITICAL: Enable transparency for trimming
             }
 
             // 3. Resize React Flow container
