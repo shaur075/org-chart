@@ -57,11 +57,20 @@ export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') 
 
         // Calculate actual chart dimensions from nodes
         const bounds = calculateChartBounds(nodes);
-        const padding = 100; // Reasonable padding
+        const padding = 50;
 
         // Create large canvas with actual dimensions
         const captureWidth = bounds.width + (padding * 2);
         const captureHeight = bounds.height + (padding * 2);
+
+        // Handle Viewport Transform to ensure full capture
+        const viewport = element.querySelector('.react-flow__viewport');
+        let originalTransform = '';
+        if (viewport) {
+            originalTransform = viewport.style.transform;
+            // Shift content to (padding, padding) and reset scale to 1
+            viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
+        }
 
         const dataUrl = await toPng(element, {
             cacheBust: true,
@@ -78,9 +87,16 @@ export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') 
             },
             width: captureWidth,
             height: captureHeight,
-            pixelRatio: 3,  // High quality
-            skipFonts: false
+            pixelRatio: 2,
+            style: {
+                transform: 'none', // Ensure container doesn't apply extra transforms
+            }
         });
+
+        // Restore Viewport
+        if (viewport) {
+            viewport.style.transform = originalTransform;
+        }
 
         // Restore instruction panel
         if (instructionPanel) {
@@ -113,11 +129,89 @@ export const exportToPDF = async (elementId, nodes, fileName = 'org-chart.pdf') 
             instructionPanel.style.display = 'none';
         }
 
-        // Calculate actual chart dimensions
         const bounds = calculateChartBounds(nodes);
-        const padding = 100;
+        const padding = 50;
         const captureWidth = bounds.width + (padding * 2);
         const captureHeight = bounds.height + (padding * 2);
+
+        // Handle Viewport
+        const viewport = element.querySelector('.react-flow__viewport');
+        let originalTransform = '';
+        if (viewport) {
+            originalTransform = viewport.style.transform;
+            viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
+        }
+
+        const dataUrl = await toPng(element, {
+            cacheBust: true,
+            backgroundColor: '#ffffff',
+            filter: (node) => {
+                if (node.classList) {
+                    return !node.classList.contains('react-flow__controls') &&
+                        !node.classList.contains('react-flow__minimap') &&
+                        !node.classList.contains('react-flow__attribution') &&
+                        !node.classList.contains('react-flow__background');
+                }
+                return true;
+            },
+            width: captureWidth,
+            height: captureHeight,
+            pixelRatio: 2
+        });
+
+        // Restore Viewport
+        if (viewport) {
+            viewport.style.transform = originalTransform;
+        }
+
+        if (instructionPanel) {
+            instructionPanel.style.display = originalDisplay;
+        }
+
+        const pdf = new jsPDF({
+            orientation: captureWidth > captureHeight ? 'landscape' : 'portrait',
+            unit: 'px',
+            format: [captureWidth, captureHeight]
+        });
+
+        pdf.addImage(dataUrl, 'PNG', 0, 0, captureWidth, captureHeight);
+        pdf.save(fileName);
+
+    } catch (err) {
+        console.error("PDF Export Error:", err);
+        alert("Failed to export PDF. Error: " + err.message);
+    }
+};
+
+
+
+export const exportToDOCX = async (elementId, nodes) => {
+    try {
+        const element = document.getElementById(elementId);
+        if (!element) {
+            alert("Chart element not found!");
+            return;
+        }
+
+        // Hide instruction panel
+        const instructionPanel = element.querySelector('.instruction-panel');
+        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
+        if (instructionPanel) {
+            instructionPanel.style.display = 'none';
+        }
+
+        const bounds = calculateChartBounds(nodes);
+        const padding = 50;
+        const captureWidth = bounds.width + (padding * 2);
+        const captureHeight = bounds.height + (padding * 2);
+
+        // Handle Viewport
+        const viewport = element.querySelector('.react-flow__viewport');
+        let originalTransform = '';
+        if (viewport) {
+            originalTransform = viewport.style.transform;
+            viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
+        }
 
         const dataUrl = await toPng(element, {
             cacheBust: true,
@@ -137,32 +231,57 @@ export const exportToPDF = async (elementId, nodes, fileName = 'org-chart.pdf') 
             },
             width: captureWidth,
             height: captureHeight,
-            pixelRatio: 3,
-            skipFonts: false
+            pixelRatio: 2
         });
+
+        // Restore Viewport
+        if (viewport) {
+            viewport.style.transform = originalTransform;
+        }
 
         // Restore instruction panel
         if (instructionPanel) {
             instructionPanel.style.display = originalDisplay;
         }
 
-        // Create PDF with the image
-        const img = new Image();
-        img.src = dataUrl;
-        img.onload = () => {
-            const pdf = new jsPDF({
-                orientation: img.width > img.height ? 'landscape' : 'portrait',
-                unit: 'px',
-                format: [img.width, img.height]
-            });
-            pdf.addImage(dataUrl, 'PNG', 0, 0, img.width, img.height);
-            pdf.save(fileName);
-        };
-    } catch (err) {
-        console.error("PDF Export Error:", err);
-        alert("Failed to export PDF. Error: " + err.message);
+        const doc = new Document({
+            sections: [{
+                properties: {},
+                children: [
+                    new Paragraph({
+                        children: [
+                            new TextRun({
+                                text: "Organization Chart",
+                                bold: true,
+                                size: 32,
+                            }),
+                        ],
+                        spacing: { after: 400 },
+                    }),
+                    new Paragraph({
+                        children: [
+                            new ImageRun({
+                                data: Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0)),
+                                transformation: {
+                                    width: 600, // Fixed width for DOCX
+                                    height: (captureHeight / captureWidth) * 600, // Maintain aspect ratio
+                                },
+                            }),
+                        ],
+                    }),
+                ],
+            }],
+        });
+
+        const blob = await Packer.toBlob(doc);
+        saveAs(blob, "OrgChart.docx");
+    } catch (error) {
+        console.error("Error exporting to DOCX:", error);
+        alert("Failed to export DOCX. Error: " + error.message);
     }
 };
+
+
 
 export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage = 125) => {
     try {
@@ -537,81 +656,4 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
     }
 };
 
-export const exportToDOCX = async (elementId, nodes) => {
-    try {
-        const element = document.getElementById(elementId);
-        if (!element) {
-            alert("Chart element not found!");
-            return;
-        }
 
-        // Hide instruction panel
-        const instructionPanel = element.querySelector('.instruction-panel');
-        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
-        if (instructionPanel) {
-            instructionPanel.style.display = 'none';
-        }
-
-        const dataUrl = await toPng(element, {
-            cacheBust: true,
-            backgroundColor: '#ffffff',
-            filter: (node) => {
-                if (node.classList && (
-                    node.classList.contains('react-flow__controls') ||
-                    node.classList.contains('react-flow__minimap') ||
-                    node.classList.contains('react-flow__attribution') ||
-                    node.classList.contains('react-flow__background') ||
-                    node.classList.contains('instruction-panel') ||
-                    node.classList.contains('no-export')
-                )) {
-                    return false;
-                }
-                return true;
-            },
-            width: element.scrollWidth,
-            height: element.scrollHeight,
-            pixelRatio: 2
-        });
-
-        // Restore instruction panel
-        if (instructionPanel) {
-            instructionPanel.style.display = originalDisplay;
-        }
-
-        const doc = new Document({
-            sections: [{
-                properties: {},
-                children: [
-                    new Paragraph({
-                        children: [
-                            new TextRun({
-                                text: "Organization Chart",
-                                bold: true,
-                                size: 32,
-                            }),
-                        ],
-                        spacing: { after: 400 },
-                    }),
-                    new Paragraph({
-                        children: [
-                            new ImageRun({
-                                data: Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0)),
-                                transformation: {
-                                    width: 600,
-                                    height: 400,
-                                },
-                            }),
-                        ],
-                    }),
-                ],
-            }],
-        });
-
-        const blob = await Packer.toBlob(doc);
-        saveAs(blob, "OrgChart.docx");
-
-    } catch (error) {
-        console.error("Error exporting to DOCX:", error);
-        alert("Failed to export DOCX. Error: " + error.message);
-    }
-};
