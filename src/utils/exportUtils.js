@@ -399,12 +399,12 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 if (sourceNode && targetNode) {
                     const sX = sourceNode.position.x + offsetX;
                     const sY = sourceNode.position.y + offsetY;
-                    const sW = sourceNode.width || 280;
-                    const sH = sourceNode.height || 200; // Increased Height for connectors too
+                    const sW = sourceNode.width || 320; // Increased width
+                    const sH = sourceNode.height || 280; // Increased Height
 
                     const tX = targetNode.position.x + offsetX;
                     const tY = targetNode.position.y + offsetY;
-                    const tW = targetNode.width || 280;
+                    const tW = targetNode.width || 320; // Increased width
 
                     // Calculate start and end points (Bottom Center -> Top Center)
                     // Use precise center points
@@ -451,9 +451,9 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         nodes.forEach(node => {
             const x = pxToIn(node.position.x + offsetX);
             const y = pxToIn(node.position.y + offsetY);
-            const w = Math.max(0.01, pxToIn(node.width || 280));
+            const w = Math.max(0.01, pxToIn(node.width || 320)); // Increased width
             // Increase default height to accommodate spacing and wrapping
-            const h = Math.max(0.01, pxToIn(node.height || 240));
+            const h = Math.max(0.01, pxToIn(node.height || 280)); // Increased height
 
             // Determine styling based on data
             const isVacant = !node.data.name || node.data.name.toLowerCase() === 'vacant';
@@ -518,11 +518,11 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
             // Text Positioning Constants (Relative to Node Top)
             // Increased spacing to avoid jumbling
-            const nameY = pxToIn(35);
-            const desigY = pxToIn(70); // 65 -> 70
-            const bandY = pxToIn(120); // 105 -> 120 (More gap for wrapped designation)
-            const salaryLineY = pxToIn(170); // 150 -> 170
-            const salaryY = pxToIn(175); // 155 -> 175
+            const nameY = pxToIn(40);
+            const desigY = pxToIn(90); // +50px
+            const bandY = pxToIn(140); // +50px
+            const salaryLineY = pxToIn(185);
+            const salaryY = pxToIn(190); // +50px
 
             // Name
             const nameFontSize = Math.max(10, Math.round(16 * scaleFactor));
@@ -532,18 +532,19 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 bold: true,
                 align: 'center',
                 valign: 'top',
-                color: '1e293b'
+                color: '1e293b',
+                wrap: false // Single line
             });
 
-            // Designation - Enable wrapping
+            // Designation
             const desigFontSize = Math.max(8, Math.round(12 * scaleFactor));
             slide.addText(sanitizeText(node.data.designation) || '', {
-                x: x, y: y + desigY, w: w, h: scaleIn(0.5), // Increased height for wrapping
+                x: x, y: y + desigY, w: w, h: scaleIn(0.3),
                 fontSize: desigFontSize,
                 color: '64748b',
                 align: 'center',
                 valign: 'top',
-                wrap: true // Allow wrapping
+                wrap: false // Single line
             });
 
             // Band (if exists)
@@ -555,7 +556,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     color: '64748b',
                     align: 'center',
                     valign: 'top',
-                    wrap: true // Allow wrapping
+                    wrap: false // Single line
                 });
             }
 
@@ -574,7 +575,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     color: '2563eb',
                     bold: true,
                     align: 'center',
-                    valign: 'top'
+                    valign: 'top',
+                    wrap: false // Single line
                 });
             }
 
