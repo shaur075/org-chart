@@ -6,7 +6,7 @@ import { saveAs } from 'file-saver';
 import { toPng } from 'html-to-image';
 
 // Helper function to calculate actual chart bounds from nodes
-const calculateChartBounds = (nodes) => {
+export const calculateChartBounds = (nodes) => {
     if (!nodes || nodes.length === 0) {
         return { minX: 0, minY: 0, maxX: 1200, maxY: 800, width: 1200, height: 800 };
     }
@@ -49,7 +49,7 @@ const getChartImage = async (elementId, nodes) => {
 
     // Calculate bounds
     const bounds = calculateChartBounds(nodes);
-    const padding = 50;
+    const padding = 100; // Increased padding to account for shadows/borders
     const captureWidth = bounds.width + (padding * 2);
     const captureHeight = bounds.height + (padding * 2);
 
@@ -63,6 +63,7 @@ const getChartImage = async (elementId, nodes) => {
         style: {
             width: `${captureWidth}px`,
             height: `${captureHeight}px`,
+            overflow: 'visible' // Ensure no clipping occurs on the container
         },
         filter: (node) => {
             if (node.classList) {
@@ -79,12 +80,15 @@ const getChartImage = async (elementId, nodes) => {
             const viewport = clonedNode.querySelector('.react-flow__viewport');
             if (viewport) {
                 // Reset transform to show full chart at scale 1, shifted by minX/minY
+                // Force transform-origin to top-left to prevent scaling issues
                 viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
+                viewport.style.transformOrigin = '0 0';
             }
 
-            // Also ensure the cloned container has the correct size
+            // Also ensure the cloned container has the correct size and overflow
             clonedNode.style.width = `${captureWidth}px`;
             clonedNode.style.height = `${captureHeight}px`;
+            clonedNode.style.overflow = 'visible';
         }
     });
 
