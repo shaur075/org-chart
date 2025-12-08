@@ -216,7 +216,7 @@ export const exportToDOCX = async (elementId, nodes) => {
 
 
 
-export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage = 125) => {
+export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage = 125, layoutDirection = 'TB') => {
     try {
         if (!nodes || nodes.length === 0) {
             alert("No nodes to export!");
@@ -228,8 +228,24 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         // Helper to sanitize text (remove control characters)
         const sanitizeText = (text) => {
             if (!text) return '';
-            // Remove non-printable characters except newlines
             return text.toString().replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '');
+        };
+
+        // Helper to calculate required width based on text length
+        const calculateNodeWidth = (node) => {
+            const baseWidth = 320;
+            const charWidth = 9; // Approx width per char for font size 16/12
+            const padding = 40;
+
+            const nameLen = (node.data.name || '').length;
+            const desigLen = (node.data.designation || '').length;
+            const bandLen = (node.data.band || '').length;
+            const salaryLen = (node.data.salary || '').length;
+
+            const maxLen = Math.max(nameLen, desigLen, bandLen, salaryLen);
+            const requiredWidth = (maxLen * charWidth) + padding;
+
+            return Math.max(baseWidth, requiredWidth);
         };
 
         // Calculate bounds to set slide size
@@ -247,14 +263,9 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const SLIDE_HEIGHT = 5.625;
 
         // Calculate Scale Factor to fit chart into slide
-        // We use Math.min to ensure it fits within BOTH dimensions
-        // We limit max scale to 1 (don't scale up small charts, just center them)
         const scaleX = SLIDE_WIDTH / chartWidthIn;
         const scaleY = SLIDE_HEIGHT / chartHeightIn;
         const scaleFactor = Math.min(scaleX, scaleY, 1);
-
-        // Use default layout (LAYOUT_16x9) - No custom layout definition
-        // pptx.layout = 'LAYOUT_16x9'; // This is default
 
         const slide = pptx.addSlide();
 
@@ -399,59 +410,97 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 if (sourceNode && targetNode) {
                     const sX = sourceNode.position.x + offsetX;
                     const sY = sourceNode.position.y + offsetY;
-                    const sW = sourceNode.width || 320; // Increased width
-                    const sH = sourceNode.height || 280; // Increased Height
+                    const sW = calculateNodeWidth(sourceNode);
+                    const sH = sourceNode.height || 280;
 
                     const tX = targetNode.position.x + offsetX;
                     const tY = targetNode.position.y + offsetY;
-                    const tW = targetNode.width || 320; // Increased width
+                    const tW = calculateNodeWidth(targetNode);
+                    const tH = targetNode.height || 280;
 
-                    // Calculate start and end points (Bottom Center -> Top Center)
-                    // Use precise center points
-                    const startX = sX + (sW / 2);
-                    const startY = sY + sH;
-                    const endX = tX + (tW / 2);
-                    const endY = tY;
+                    let startX, startY, endX, endY;
 
-                    // Simple Elbow Logic: Vertical -> Horizontal -> Vertical
-                    const midY = startY + (endY - startY) / 2;
+                    if (layoutDirection === 'LR') {
+                        // Horizontal Layout: Right Center -> Left Center
+                        startX = sX + sW;
+                        startY = sY + (sH / 2);
+                        endX = tX;
+                        endY = tY + (tH / 2);
+                    } else {
+                        // Vertical Layout: Bottom Center -> Top Center
+                        startX = sX + (sW / 2);
+                        startY = sY + sH;
+                        endX = tX + (tW / 2);
+                        endY = tY;
+                    }
 
-                    // Draw the line using separate line shapes for editability
+                    // Simple Elbow Logic
                     const lineColor = '94a3b8'; // Slate-400
                     const lineWidth = 1.5 * scaleFactor;
-
-                    // Helper to ensure straight lines by rounding to 2 decimal places
                     const p = (val) => parseFloat(pxToIn(val).toFixed(2));
 
-                    // Segment 1: Vertical down from Source
-                    // Ensure h is positive
-                    const seg1Y = Math.min(startY, midY);
-                    const seg1H = Math.abs(midY - startY);
-                    slide.addShape('line', {
-                        x: p(startX), y: p(seg1Y),
-                        w: 0, h: p(seg1H),
-                        line: { color: lineColor, width: lineWidth }
-                    });
+                    if (layoutDirection === 'LR') {
+                        // Horizontal Elbow: Horizontal -> Vertical -> Horizontal
+                        const midX = startX + (endX - startX) / 2;
 
-                    // Segment 2: Horizontal across
-                    // Ensure w is positive
-                    const seg2X = Math.min(startX, endX);
-                    const seg2W = Math.abs(endX - startX);
-                    slide.addShape('line', {
-                        x: p(seg2X), y: p(midY),
-                        w: p(seg2W), h: 0,
-                        line: { color: lineColor, width: lineWidth }
-                    });
+                        // Segment 1: Horizontal from Source
+                        const seg1X = Math.min(startX, midX);
+                        const seg1W = Math.abs(midX - startX);
+                        slide.addShape('line', {
+                            x: p(seg1X), y: p(startY),
+                            w: p(seg1W), h: 0,
+                            line: { color: lineColor, width: lineWidth }
+                        });
 
-                    // Segment 3: Vertical down to Target
-                    // Ensure h is positive
-                    const seg3Y = Math.min(midY, endY);
-                    const seg3H = Math.abs(endY - midY);
-                    slide.addShape('line', {
-                        x: p(endX), y: p(seg3Y),
-                        w: 0, h: p(seg3H),
-                        line: { color: lineColor, width: lineWidth }
-                    });
+                        // Segment 2: Vertical
+                        const seg2Y = Math.min(startY, endY);
+                        const seg2H = Math.abs(endY - startY);
+                        slide.addShape('line', {
+                            x: p(midX), y: p(seg2Y),
+                            w: 0, h: p(seg2H),
+                            line: { color: lineColor, width: lineWidth }
+                        });
+
+                        // Segment 3: Horizontal to Target
+                        const seg3X = Math.min(midX, endX);
+                        const seg3W = Math.abs(endX - midX);
+                        slide.addShape('line', {
+                            x: p(seg3X), y: p(endY),
+                            w: p(seg3W), h: 0,
+                            line: { color: lineColor, width: lineWidth }
+                        });
+
+                    } else {
+                        // Vertical Elbow: Vertical -> Horizontal -> Vertical
+                        const midY = startY + (endY - startY) / 2;
+
+                        // Segment 1: Vertical down from Source
+                        const seg1Y = Math.min(startY, midY);
+                        const seg1H = Math.abs(midY - startY);
+                        slide.addShape('line', {
+                            x: p(startX), y: p(seg1Y),
+                            w: 0, h: p(seg1H),
+                            line: { color: lineColor, width: lineWidth }
+                        });
+
+                        // Segment 2: Horizontal across
+                        const seg2X = Math.min(startX, endX);
+                        const seg2W = Math.abs(endX - startX);
+                        slide.addShape('line', {
+                            x: p(seg2X), y: p(midY),
+                            w: p(seg2W), h: 0,
+                            line: { color: lineColor, width: lineWidth }
+                        });
+
+                        // Segment 3: Vertical down to Target
+                        const seg3Y = Math.min(midY, endY);
+                        const seg3H = Math.abs(endY - midY);
+                        slide.addShape('line', {
+                            x: p(endX), y: p(seg3Y),
+                            w: 0, h: p(seg3H),
+                            line: { color: lineColor, width: lineWidth }
+                        });
+                    }
                 }
             });
         }

@@ -2,7 +2,7 @@ import React from 'react';
 import { Download, FileText, Monitor, Image, FileType } from 'lucide-react';
 import { exportToPDF, exportToPNG, exportToPPTX, exportToDOCX } from '../utils/exportUtils';
 
-const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
+const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage, layoutDirection }) => {
     return (
         <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
             <h3 className="text-sm font-semibold text-slate-900 mb-3">Export Options</h3>
@@ -22,7 +22,7 @@ const ExportControls = ({ elementId, nodes, edges, loadedCostPercentage }) => {
                     PDF
                 </button>
                 <button
-                    onClick={() => exportToPPTX(elementId, nodes, edges, loadedCostPercentage)}
+                    onClick={() => exportToPPTX(elementId, nodes, edges, loadedCostPercentage, layoutDirection)}
                     className="flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
                 >
                     <Monitor className="w-4 h-4" />

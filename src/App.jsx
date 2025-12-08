@@ -404,6 +404,7 @@ function App() {
                     setViewport={viewportControls?.setViewport}
                     fitView={viewportControls?.fitView}
                     loadedCostPercentage={loadedCostPercentage}
+                    layoutDirection={layoutDirection}
                   />
                   <button className="btn" onClick={addTextNode}>Add Text</button>
                   <button className="btn" onClick={onEditClick}>Edit Data</button>
