@@ -452,8 +452,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const x = pxToIn(node.position.x + offsetX);
             const y = pxToIn(node.position.y + offsetY);
             const w = Math.max(0.01, pxToIn(node.width || 280));
-            // Increase default height to accommodate spacing
-            const h = Math.max(0.01, pxToIn(node.height || 200));
+            // Increase default height to accommodate spacing and wrapping
+            const h = Math.max(0.01, pxToIn(node.height || 240));
 
             // Determine styling based on data
             const isVacant = !node.data.name || node.data.name.toLowerCase() === 'vacant';
@@ -519,15 +519,15 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             // Text Positioning Constants (Relative to Node Top)
             // Increased spacing to avoid jumbling
             const nameY = pxToIn(35);
-            const desigY = pxToIn(65); // 70 -> 65 (give more room for wrapping)
-            const bandY = pxToIn(105); // 100 -> 105 (Push down further)
-            const salaryLineY = pxToIn(150); // 135 -> 150
-            const salaryY = pxToIn(155); // 140 -> 155
+            const desigY = pxToIn(70); // 65 -> 70
+            const bandY = pxToIn(120); // 105 -> 120 (More gap for wrapped designation)
+            const salaryLineY = pxToIn(170); // 150 -> 170
+            const salaryY = pxToIn(175); // 155 -> 175
 
             // Name
             const nameFontSize = Math.max(10, Math.round(16 * scaleFactor));
             slide.addText(sanitizeText(node.data.name) || 'Vacant', {
-                x: x, y: y + nameY, w: w, h: scaleIn(0.25),
+                x: x, y: y + nameY, w: w, h: scaleIn(0.3),
                 fontSize: nameFontSize,
                 bold: true,
                 align: 'center',
@@ -538,7 +538,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             // Designation - Enable wrapping
             const desigFontSize = Math.max(8, Math.round(12 * scaleFactor));
             slide.addText(sanitizeText(node.data.designation) || '', {
-                x: x, y: y + desigY, w: w, h: scaleIn(0.4), // Increased height for wrapping
+                x: x, y: y + desigY, w: w, h: scaleIn(0.5), // Increased height for wrapping
                 fontSize: desigFontSize,
                 color: '64748b',
                 align: 'center',
@@ -550,7 +550,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             if (node.data.band) {
                 const bandFontSize = Math.max(8, Math.round(11 * scaleFactor));
                 slide.addText(`Band: ${sanitizeText(node.data.band)}`, {
-                    x: x, y: y + bandY, w: w, h: scaleIn(0.2),
+                    x: x, y: y + bandY, w: w, h: scaleIn(0.3),
                     fontSize: bandFontSize,
                     color: '64748b',
                     align: 'center',
@@ -569,7 +569,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
                 const salaryFontSize = Math.max(8, Math.round(12 * scaleFactor));
                 slide.addText(sanitizeText(node.data.salary), {
-                    x: x, y: y + salaryY, w: w, h: scaleIn(0.2),
+                    x: x, y: y + salaryY, w: w, h: scaleIn(0.3),
                     fontSize: salaryFontSize,
                     color: '2563eb',
                     bold: true,
