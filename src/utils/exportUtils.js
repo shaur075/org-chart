@@ -566,7 +566,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
             const salaryY = pxToIn(190); // +50px
 
             // Name
-            const nameFontSize = Math.max(10, Math.round(16 * scaleFactor));
+            const nameFontSize = Math.max(8, Math.round(14 * scaleFactor)); // Reduced 16 -> 14
             slide.addText(sanitizeText(node.data.name) || 'Vacant', {
                 x: x, y: y + nameY, w: w, h: scaleIn(0.3),
                 fontSize: nameFontSize,
@@ -574,33 +574,36 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 align: 'center',
                 valign: 'top',
                 color: '1e293b',
-                wrap: false, // Single line
-                shrinkText: true // Auto-shrink to fit
+                wrap: false,
+                shrinkText: true,
+                margin: 0 // Maximize space
             });
 
             // Designation
-            const desigFontSize = Math.max(8, Math.round(12 * scaleFactor));
+            const desigFontSize = Math.max(7, Math.round(10 * scaleFactor)); // Reduced 12 -> 10
             slide.addText(sanitizeText(node.data.designation) || '', {
                 x: x, y: y + desigY, w: w, h: scaleIn(0.3),
                 fontSize: desigFontSize,
                 color: '64748b',
                 align: 'center',
                 valign: 'top',
-                wrap: false, // Single line
-                shrinkText: true // Auto-shrink to fit
+                wrap: false,
+                shrinkText: true,
+                margin: 0
             });
 
             // Band (if exists)
             if (node.data.band) {
-                const bandFontSize = Math.max(8, Math.round(11 * scaleFactor));
+                const bandFontSize = Math.max(7, Math.round(10 * scaleFactor)); // Reduced 11 -> 10
                 slide.addText(`Band: ${sanitizeText(node.data.band)}`, {
                     x: x, y: y + bandY, w: w, h: scaleIn(0.3),
                     fontSize: bandFontSize,
                     color: '64748b',
                     align: 'center',
                     valign: 'top',
-                    wrap: false, // Single line
-                    shrinkText: true // Auto-shrink to fit
+                    wrap: false,
+                    shrinkText: true,
+                    margin: 0
                 });
             }
 
@@ -612,7 +615,7 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     line: { color: 'e2e8f0', width: 1 }
                 });
 
-                const salaryFontSize = Math.max(8, Math.round(12 * scaleFactor));
+                const salaryFontSize = Math.max(7, Math.round(10 * scaleFactor)); // Reduced 12 -> 10
                 slide.addText(sanitizeText(node.data.salary), {
                     x: x, y: y + salaryY, w: w, h: scaleIn(0.3),
                     fontSize: salaryFontSize,
@@ -620,8 +623,9 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                     bold: true,
                     align: 'center',
                     valign: 'top',
-                    wrap: false, // Single line
-                    shrinkText: true // Auto-shrink to fit
+                    wrap: false,
+                    shrinkText: true,
+                    margin: 0
                 });
             }
 
