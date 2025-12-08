@@ -234,8 +234,13 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         // Calculate bounds to set slide size
         const bounds = calculateChartBounds(nodes);
         const padding = 50; // pixels
-        const widthPx = bounds.width + (padding * 2);
-        const heightPx = bounds.height + (padding * 2);
+
+        // Spacing Factor to spread nodes out and prevent overlap
+        // Since we are forcing large boxes (320x280), we need to scale the layout coordinates
+        const spacingFactor = 2.5;
+
+        const widthPx = (bounds.width * spacingFactor) + (padding * 2);
+        const heightPx = (bounds.height * spacingFactor) + (padding * 2);
 
         // Convert to inches (96 DPI approximation)
         // Ensure minimum slide size (e.g. 10x5.625) to avoid tiny slides for single nodes
@@ -249,8 +254,8 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
         const slide = pptx.addSlide();
 
         // Offset to center/place chart in slide (accounting for minX/minY)
-        const offsetX = padding - bounds.minX;
-        const offsetY = padding - bounds.minY;
+        const offsetX = padding - (bounds.minX * spacingFactor);
+        const offsetY = padding - (bounds.minY * spacingFactor);
 
         // Helper to convert px to inches (No scaling needed as we resized the slide)
         const pxToIn = (px) => parseFloat((px / 96).toFixed(2));
@@ -387,13 +392,18 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
                 const targetNode = nodes.find(n => n.id === edge.target);
 
                 if (sourceNode && targetNode) {
-                    const sX = sourceNode.position.x + offsetX;
-                    const sY = sourceNode.position.y + offsetY;
+                    // Use positionAbsolute for correct global coordinates
+                    const sPos = sourceNode.positionAbsolute || sourceNode.position;
+                    const tPos = targetNode.positionAbsolute || targetNode.position;
+
+                    // Apply Spacing Factor to coordinates
+                    const sX = (sPos.x * spacingFactor) + offsetX;
+                    const sY = (sPos.y * spacingFactor) + offsetY;
                     const sW = sourceNode.width || 320;
                     const sH = sourceNode.height || 280;
 
-                    const tX = targetNode.position.x + offsetX;
-                    const tY = targetNode.position.y + offsetY;
+                    const tX = (tPos.x * spacingFactor) + offsetX;
+                    const tY = (tPos.y * spacingFactor) + offsetY;
                     const tW = targetNode.width || 320;
                     const tH = targetNode.height || 280;
 
@@ -498,8 +508,13 @@ export const exportToPPTX = async (elementId, nodes, edges, loadedCostPercentage
 
         // 2. Draw Nodes
         nodes.forEach(node => {
-            const x = pxToIn(node.position.x + offsetX);
-            const y = pxToIn(node.position.y + offsetY);
+            // Use positionAbsolute for correct global coordinates
+            const pos = node.positionAbsolute || node.position;
+
+            // Apply Spacing Factor to coordinates
+            const x = pxToIn((pos.x * spacingFactor) + offsetX);
+            const y = pxToIn((pos.y * spacingFactor) + offsetY);
+
             const w = Math.max(0.01, pxToIn(node.width || 320)); // Increased width
             // Increase default height to accommodate spacing and wrapping
             const h = Math.max(0.01, pxToIn(node.height || 280)); // Increased height
