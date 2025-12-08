@@ -49,7 +49,7 @@ const getChartImage = async (elementId, nodes) => {
 
     // Calculate bounds
     const bounds = calculateChartBounds(nodes);
-    const padding = 50;
+    const padding = 200; // Increased padding to prevent clipping
     const captureWidth = bounds.width + (padding * 2);
     const captureHeight = bounds.height + (padding * 2);
 
@@ -63,6 +63,7 @@ const getChartImage = async (elementId, nodes) => {
         style: {
             width: `${captureWidth}px`,
             height: `${captureHeight}px`,
+            overflow: 'visible' // Ensure container doesn't clip
         },
         filter: (node) => {
             if (node.classList) {
@@ -80,11 +81,13 @@ const getChartImage = async (elementId, nodes) => {
             if (viewport) {
                 // Reset transform to show full chart at scale 1, shifted by minX/minY
                 viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
+                viewport.style.transformOrigin = '0 0'; // Ensure consistent scaling origin
             }
 
-            // Also ensure the cloned container has the correct size
+            // Also ensure the cloned container has the correct size and overflow
             clonedNode.style.width = `${captureWidth}px`;
             clonedNode.style.height = `${captureHeight}px`;
+            clonedNode.style.overflow = 'visible';
         }
     });
 
