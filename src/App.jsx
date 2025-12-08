@@ -397,7 +397,7 @@ function App() {
 
                   <ExportControls
                     data={filteredData}
-                    chartId="org-chart-container"
+                    elementId="org-chart-container"
                     nodes={currentNodes}
                     edges={currentEdges}
                     getViewport={viewportControls?.getViewport}
