@@ -40,70 +40,58 @@ const calculateChartBounds = (nodes) => {
     };
 };
 
-export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') => {
+// Helper to capture chart image with correct bounds and no visual glitch
+const getChartImage = async (elementId, nodes) => {
     const element = document.getElementById(elementId);
-    if (!element) {
-        alert("Chart element not found!");
-        return;
-    }
+    if (!element) throw new Error("Chart element not found!");
 
-    try {
-        // Hide instruction panel before export
-        const instructionPanel = element.querySelector('.instruction-panel');
-        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
-        if (instructionPanel) {
-            instructionPanel.style.display = 'none';
-        }
+    // Calculate bounds
+    const bounds = calculateChartBounds(nodes);
+    const padding = 50;
+    const captureWidth = bounds.width + (padding * 2);
+    const captureHeight = bounds.height + (padding * 2);
 
-        // Calculate actual chart dimensions from nodes
-        const bounds = calculateChartBounds(nodes);
-        const padding = 50;
-
-        // Create large canvas with actual dimensions
-        const captureWidth = bounds.width + (padding * 2);
-        const captureHeight = bounds.height + (padding * 2);
-
-        // Handle Viewport Transform to ensure full capture
-        const viewport = element.querySelector('.react-flow__viewport');
-        let originalTransform = '';
-        if (viewport) {
-            originalTransform = viewport.style.transform;
-            // Shift content to (padding, padding) and reset scale to 1
-            viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
-        }
-
-        const dataUrl = await toPng(element, {
-            cacheBust: true,
-            backgroundColor: '#ffffff',
-            filter: (node) => {
-                // Exclude React Flow controls and panels
-                if (node.classList) {
-                    return !node.classList.contains('react-flow__controls') &&
-                        !node.classList.contains('react-flow__minimap') &&
-                        !node.classList.contains('react-flow__attribution') &&
-                        !node.classList.contains('react-flow__background');
-                }
-                return true;
-            },
-            width: captureWidth,
-            height: captureHeight,
-            pixelRatio: 2,
-            style: {
-                transform: 'none', // Ensure container doesn't apply extra transforms
+    // Use toPng with onClone to modify the viewport in the clone only
+    const dataUrl = await toPng(element, {
+        cacheBust: true,
+        backgroundColor: '#ffffff',
+        width: captureWidth,
+        height: captureHeight,
+        pixelRatio: 2,
+        style: {
+            width: `${captureWidth}px`,
+            height: `${captureHeight}px`,
+        },
+        filter: (node) => {
+            if (node.classList) {
+                return !node.classList.contains('react-flow__controls') &&
+                    !node.classList.contains('react-flow__minimap') &&
+                    !node.classList.contains('react-flow__attribution') &&
+                    !node.classList.contains('react-flow__background') &&
+                    !node.classList.contains('instruction-panel') &&
+                    !node.classList.contains('no-export');
             }
-        });
+            return true;
+        },
+        onClone: (clonedNode) => {
+            const viewport = clonedNode.querySelector('.react-flow__viewport');
+            if (viewport) {
+                // Reset transform to show full chart at scale 1, shifted by minX/minY
+                viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
+            }
 
-        // Restore Viewport
-        if (viewport) {
-            viewport.style.transform = originalTransform;
+            // Also ensure the cloned container has the correct size
+            clonedNode.style.width = `${captureWidth}px`;
+            clonedNode.style.height = `${captureHeight}px`;
         }
+    });
 
-        // Restore instruction panel
-        if (instructionPanel) {
-            instructionPanel.style.display = originalDisplay;
-        }
+    return { dataUrl, width: captureWidth, height: captureHeight };
+};
 
-        // Download the image
+export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') => {
+    try {
+        const { dataUrl } = await getChartImage(elementId, nodes);
         const link = document.createElement('a');
         link.download = fileName;
         link.href = dataUrl;
@@ -115,134 +103,26 @@ export const exportToPNG = async (elementId, nodes, fileName = 'org-chart.png') 
 };
 
 export const exportToPDF = async (elementId, nodes, fileName = 'org-chart.pdf') => {
-    const element = document.getElementById(elementId);
-    if (!element) {
-        alert("Chart element not found!");
-        return;
-    }
-
     try {
-        // Hide instruction panel
-        const instructionPanel = element.querySelector('.instruction-panel');
-        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
-        if (instructionPanel) {
-            instructionPanel.style.display = 'none';
-        }
-
-        const bounds = calculateChartBounds(nodes);
-        const padding = 50;
-        const captureWidth = bounds.width + (padding * 2);
-        const captureHeight = bounds.height + (padding * 2);
-
-        // Handle Viewport
-        const viewport = element.querySelector('.react-flow__viewport');
-        let originalTransform = '';
-        if (viewport) {
-            originalTransform = viewport.style.transform;
-            viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
-        }
-
-        const dataUrl = await toPng(element, {
-            cacheBust: true,
-            backgroundColor: '#ffffff',
-            filter: (node) => {
-                if (node.classList) {
-                    return !node.classList.contains('react-flow__controls') &&
-                        !node.classList.contains('react-flow__minimap') &&
-                        !node.classList.contains('react-flow__attribution') &&
-                        !node.classList.contains('react-flow__background');
-                }
-                return true;
-            },
-            width: captureWidth,
-            height: captureHeight,
-            pixelRatio: 2
-        });
-
-        // Restore Viewport
-        if (viewport) {
-            viewport.style.transform = originalTransform;
-        }
-
-        if (instructionPanel) {
-            instructionPanel.style.display = originalDisplay;
-        }
+        const { dataUrl, width, height } = await getChartImage(elementId, nodes);
 
         const pdf = new jsPDF({
-            orientation: captureWidth > captureHeight ? 'landscape' : 'portrait',
+            orientation: width > height ? 'landscape' : 'portrait',
             unit: 'px',
-            format: [captureWidth, captureHeight]
+            format: [width, height]
         });
 
-        pdf.addImage(dataUrl, 'PNG', 0, 0, captureWidth, captureHeight);
+        pdf.addImage(dataUrl, 'PNG', 0, 0, width, height);
         pdf.save(fileName);
-
     } catch (err) {
         console.error("PDF Export Error:", err);
         alert("Failed to export PDF. Error: " + err.message);
     }
 };
 
-
-
 export const exportToDOCX = async (elementId, nodes) => {
     try {
-        const element = document.getElementById(elementId);
-        if (!element) {
-            alert("Chart element not found!");
-            return;
-        }
-
-        // Hide instruction panel
-        const instructionPanel = element.querySelector('.instruction-panel');
-        const originalDisplay = instructionPanel ? instructionPanel.style.display : '';
-        if (instructionPanel) {
-            instructionPanel.style.display = 'none';
-        }
-
-        const bounds = calculateChartBounds(nodes);
-        const padding = 50;
-        const captureWidth = bounds.width + (padding * 2);
-        const captureHeight = bounds.height + (padding * 2);
-
-        // Handle Viewport
-        const viewport = element.querySelector('.react-flow__viewport');
-        let originalTransform = '';
-        if (viewport) {
-            originalTransform = viewport.style.transform;
-            viewport.style.transform = `translate(${-bounds.minX + padding}px, ${-bounds.minY + padding}px) scale(1)`;
-        }
-
-        const dataUrl = await toPng(element, {
-            cacheBust: true,
-            backgroundColor: '#ffffff',
-            filter: (node) => {
-                if (node.classList && (
-                    node.classList.contains('react-flow__controls') ||
-                    node.classList.contains('react-flow__minimap') ||
-                    node.classList.contains('react-flow__attribution') ||
-                    node.classList.contains('react-flow__background') ||
-                    node.classList.contains('instruction-panel') ||
-                    node.classList.contains('no-export')
-                )) {
-                    return false;
-                }
-                return true;
-            },
-            width: captureWidth,
-            height: captureHeight,
-            pixelRatio: 2
-        });
-
-        // Restore Viewport
-        if (viewport) {
-            viewport.style.transform = originalTransform;
-        }
-
-        // Restore instruction panel
-        if (instructionPanel) {
-            instructionPanel.style.display = originalDisplay;
-        }
+        const { dataUrl, width, height } = await getChartImage(elementId, nodes);
 
         const doc = new Document({
             sections: [{
@@ -264,7 +144,7 @@ export const exportToDOCX = async (elementId, nodes) => {
                                 data: Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0)),
                                 transformation: {
                                     width: 600, // Fixed width for DOCX
-                                    height: (captureHeight / captureWidth) * 600, // Maintain aspect ratio
+                                    height: (height / width) * 600, // Maintain aspect ratio
                                 },
                             }),
                         ],
