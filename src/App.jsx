@@ -5,13 +5,16 @@ import ExportControls from './components/ExportControls';
 import ErrorBoundary from './components/ErrorBoundary';
 import SearchBar from './components/SearchBar';
 import StatsDashboard from './components/StatsDashboard';
+import ChatbotWidget from './components/HRChatbot/ChatbotWidget';
+import HRCockpit from './components/HRCockpit/HRCockpit';
 import { saveChartToHistory, getHistory, clearHistory } from './utils/HistoryService';
-import { History, Clock, Trash2, X } from 'lucide-react';
+import { History, Clock, Trash2, X, MessageSquare, BarChart2, GitBranch } from 'lucide-react';
 import './App.css';
 
 import { generateShareLink, getSharedData } from './utils/shareUtils';
 
 function App() {
+  const [appView, setAppView] = useState('orgchart'); // 'orgchart' | 'chatbot' | 'cockpit'
   const [orgData, setOrgData] = useState(null);
   const [showDebug, setShowDebug] = useState(false);
   const [currentNodes, setCurrentNodes] = useState([]);
@@ -202,22 +205,47 @@ function App() {
     <ErrorBoundary>
       <div className="container">
         <header className="glass-panel" style={{ padding: 'var(--spacing-lg)', marginBottom: 'var(--spacing-xl)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
               <h1 style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--color-primary)' }}>
-                Org Chart Generator
+                OrgChart &amp; HR Suite
               </h1>
               <p style={{ color: 'var(--color-text-muted)', marginTop: 'var(--spacing-xs)' }}>
-                Create, visualize, and export professional organization charts.
+                Organization charts, HR policy chatbot, and HR insights — all in one place.
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button className="btn" onClick={() => setShowHistory(true)} title="View History">
-                <History size={16} style={{ marginRight: '5px' }} /> History
-              </button>
-              <button className="btn" onClick={() => setShowDebug(!showDebug)} style={{ fontSize: '0.8rem', opacity: 0.7 }}>
-                {showDebug ? 'Hide Debug' : 'Show Debug'}
-              </button>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              {/* Main navigation */}
+              {[
+                { id: 'orgchart', label: 'Org Chart', icon: GitBranch },
+                { id: 'chatbot', label: 'HR Chatbot', icon: MessageSquare },
+                { id: 'cockpit', label: 'HR Cockpit', icon: BarChart2 },
+              ].map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  onClick={() => setAppView(id)}
+                  style={{
+                    padding: '8px 16px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                    fontFamily: 'inherit', fontWeight: 700, fontSize: 13,
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    background: appView === id ? 'var(--color-primary)' : 'rgba(0,0,0,0.06)',
+                    color: appView === id ? 'white' : 'var(--color-text-muted)',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  <Icon size={15} /> {label}
+                </button>
+              ))}
+              {appView === 'orgchart' && (
+                <>
+                  <button className="btn" onClick={() => setShowHistory(true)} title="View History">
+                    <History size={16} style={{ marginRight: '5px' }} /> History
+                  </button>
+                  <button className="btn" onClick={() => setShowDebug(!showDebug)} style={{ fontSize: '0.8rem', opacity: 0.7 }}>
+                    {showDebug ? 'Hide Debug' : 'Show Debug'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </header>
@@ -277,7 +305,7 @@ function App() {
           </div>
         )}
 
-        {showDebug && orgData && (
+        {appView === 'orgchart' && showDebug && orgData && (
           <div className="glass-panel" style={{ padding: '1rem', marginBottom: '1rem', overflowX: 'auto' }}>
             <h3>Debug Data View</h3>
             <table style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse' }}>
@@ -304,7 +332,9 @@ function App() {
         )}
 
         <main>
-          {!orgData ? (
+          {appView === 'chatbot' && <ChatbotWidget />}
+          {appView === 'cockpit' && <HRCockpit />}
+          {appView === 'orgchart' && (!orgData ? (
             <DataInput onDataLoaded={handleDataLoaded} initialData={editingData} />
           ) : (
             <>
@@ -432,7 +462,7 @@ function App() {
                 />
               )}
             </>
-          )}
+          ))}
         </main>
       </div>
     </ErrorBoundary>
